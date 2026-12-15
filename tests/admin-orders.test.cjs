@@ -1,0 +1,64 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+function setup() {
+  const elements = new Map();
+  function element(id) {
+    if (!elements.has(id)) elements.set(id, {
+      value: '', textContent: '', innerHTML: '', disabled: false,
+      classList: { add() {}, remove() {}, toggle() {} }
+    });
+    return elements.get(id);
+  }
+  const writes = [];
+  const context = vm.createContext({
+    window: {}, document: { addEventListener() {}, getElementById: element },
+    firebase: { firestore: { FieldValue: { serverTimestamp: () => 'server-time' } } },
+    console: { error() {}, warn() {} }, Date, Map, setTimeout, clearTimeout,
+    db: { collection(name) { return { async add(data) { writes.push({ name, data }); } }; } }
+  });
+  vm.runInContext(fs.readFileSync('js/app.js', 'utf8'), context);
+  vm.runInContext(`
+    fbDb = db; state.isFirebaseLive = true; state.activeDetailId = 'A1';
+    state.posts = [{ id: 'A1', title: 'Akun', game: 'Free Fire', price: 100000, status: 'READY' }];
+    showToast = () => {};
+  `, context);
+  return { context, element, writes, run: (code) => vm.runInContext(code, context) };
+}
+
+test('orders stay disabled until secure setup is enabled', async () => {
+  const { context, element, writes } = setup();
+  element('orderName').value = 'Rina';
+  element('orderWhatsapp').value = '6281234567890';
+  await context.submitCustomerOrder({ preventDefault() {} });
+  assert.equal(writes.length, 0);
+  assert.match(element('orderFeedback').textContent, /belum tersedia/);
+});
+
+test('submits a ready account order with a server timestamp', async () => {
+  const { context, element, writes, run } = setup();
+  run('state.settings.ordersEnabled = true');
+  element('orderName').value = ' Rina ';
+  element('orderWhatsapp').value = '6281234567890';
+  await context.submitCustomerOrder({ preventDefault() {} });
+  assert.equal(writes[0].name, 'orders');
+  assert.equal(writes[0].data.customerName, 'Rina');
+  assert.equal(writes[0].data.status, 'new');
+  assert.equal(writes[0].data.createdAt, 'server-time');
+  assert.match(element('orderFeedback').textContent, /berhasil/);
+});
+
+test('rejects sold accounts and invalid contact details', async () => {
+  const { context, element, writes, run } = setup();
+  run("state.settings.ordersEnabled = true; state.posts[0].status = 'SOLD'");
+  await context.submitCustomerOrder({ preventDefault() {} });
+  assert.match(element('orderFeedback').textContent, /tidak tersedia/);
+  run("state.posts[0].status = 'READY'");
+  element('orderName').value = 'Rina';
+  element('orderWhatsapp').value = '123';
+  await context.submitCustomerOrder({ preventDefault() {} });
+  assert.equal(writes.length, 0);
+  assert.match(element('orderFeedback').textContent, /awalan 62/);
+});

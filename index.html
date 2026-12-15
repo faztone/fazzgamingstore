@@ -47,7 +47,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="./css/style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/storefront.css?v=2" />
+  <link rel="stylesheet" href="./css/storefront.css?v=3" />
 </head>
 
 <body class="bg-[#12161E] text-slate-100 antialiased selection:bg-[#1D6CE0] selection:text-white">
@@ -475,11 +475,11 @@
             </div>
 
             <div class="hidden sm:flex flex-col gap-2.5 pt-2">
-              <a id="detailWaBtnDesktop" href="#" target="_blank" rel="noopener"
+              <button type="button" onclick="openOrderForm()"
                 class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition-all">
                 <i data-lucide="message-circle" class="w-4 h-4"></i>
-                <span>Order via WhatsApp</span>
-              </a>
+                <span>Ajukan Order</span>
+              </button>
               <div class="grid grid-cols-2 gap-2">
                 <button id="detailWishlistBtn" onclick="toggleDetailWishlist()"
                   class="bg-[#222731] hover:bg-[#29303D] border border-white/10 text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-slate-200">
@@ -537,13 +537,31 @@
             class="w-10 h-10 rounded-xl bg-[#222731] border border-white/10 flex items-center justify-center text-slate-200">
             <i data-lucide="heart" class="w-4 h-4"></i>
           </button>
-          <a id="detailWaBtnMobile" href="#" target="_blank" rel="noopener"
+          <button type="button" onclick="openOrderForm()"
             class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-lg">
             <i data-lucide="message-circle" class="w-4 h-4"></i>
-            <span>Order WhatsApp</span>
-          </a>
+            <span>Ajukan Order</span>
+          </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="orderModal" class="hidden fixed inset-0 modal-backdrop flex items-center justify-center p-4" style="z-index:60">
+    <div class="order-dialog" role="dialog" aria-modal="true" aria-labelledby="orderHeading">
+      <div class="order-dialog-header">
+        <h2 id="orderHeading">Ajukan order</h2>
+        <button type="button" onclick="closeOrderForm()" aria-label="Tutup">×</button>
+      </div>
+      <p id="orderPostSummary"></p>
+      <form id="customerOrderForm" onsubmit="submitCustomerOrder(event)">
+        <label>Nama <input id="orderName" required maxlength="60" autocomplete="name" /></label>
+        <label>Nomor WhatsApp <input id="orderWhatsapp" type="tel" required maxlength="16" placeholder="62812..." autocomplete="tel" /></label>
+        <p>Nama dan nomor WhatsApp dikirim ke admin untuk memproses pengajuan ini.</p>
+        <button type="submit" id="submitOrderBtn">Kirim pengajuan</button>
+      </form>
+      <p id="orderFeedback" role="status" aria-live="polite"></p>
+      <a id="orderWhatsappLink" class="hidden" target="_blank" rel="noopener noreferrer">Hubungi admin lewat WhatsApp</a>
     </div>
   </div>
 
@@ -610,7 +628,7 @@
         <div class="flex items-center gap-3">
           <img src="./assets/logo.jpeg" alt="Admin" class="w-9 h-9 rounded-xl object-cover border border-cyan-400/40" />
           <div>
-            <h2 class="font-extrabold text-sm sm:text-base text-white">Dashboard Admin — Fazz Gaming Store</h2>
+            <h2 class="font-extrabold text-sm sm:text-base text-white">Panel Admin</h2>
             <p id="adminUserEmailLabel" class="text-[11px] text-cyan-400 font-mono">Admin</p>
           </div>
         </div>
@@ -620,10 +638,7 @@
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
             <span>Keluar</span>
           </button>
-          <button onclick="exitAdminPage()" aria-label="Kembali ke toko"
-            class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
+          <a href="/" class="admin-store-link">Lihat toko</a>
         </div>
       </div>
 
@@ -632,12 +647,18 @@
         <button onclick="switchAdminTab('create')" data-admin-tab="create"
           class="admin-tab-btn py-3 text-xs font-extrabold text-white border-b-2 border-[#1D6CE0] whitespace-nowrap flex items-center gap-1.5">
           <i data-lucide="plus-circle" class="w-4 h-4 text-cyan-400"></i>
-          <span id="adminFormTabTitle">Posting Akun Baru</span>
+          <span>Editor</span>
         </button>
         <button onclick="switchAdminTab('manage')" data-admin-tab="manage"
           class="admin-tab-btn py-3 text-xs font-bold text-slate-400 hover:text-white border-b-2 border-transparent whitespace-nowrap flex items-center gap-1.5">
           <i data-lucide="layers" class="w-4 h-4"></i>
           <span>Kelola Stok (<span id="adminTabStockCount">0</span>)</span>
+        </button>
+        <button onclick="switchAdminTab('comments')" data-admin-tab="comments" class="admin-tab-btn">
+          <i data-lucide="messages-square"></i><span>Komentar</span>
+        </button>
+        <button onclick="switchAdminTab('orders')" data-admin-tab="orders" class="admin-tab-btn">
+          <i data-lucide="clipboard-list"></i><span>Order</span>
         </button>
         <button onclick="switchAdminTab('settings')" data-admin-tab="settings"
           class="admin-tab-btn py-3 text-xs font-bold text-slate-400 hover:text-white border-b-2 border-transparent whitespace-nowrap flex items-center gap-1.5">
@@ -649,6 +670,10 @@
       <div class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6">
         <!-- TAB 1: CREATE / EDIT POST -->
         <div id="adminTabCreate" class="space-y-4">
+          <div class="admin-section-heading">
+            <div><h2 id="adminFormTabTitle">Posting Akun Baru</h2><p>Isi detail akun yang tampil di toko.</p></div>
+            <button type="button" class="admin-secondary" onclick="switchAdminTab('manage')">Kembali</button>
+          </div>
           <form id="postEditorForm" onsubmit="saveAccountPost(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <input type="hidden" id="editPostId" value="" />
 
@@ -749,6 +774,10 @@
 
         <!-- TAB 2: MANAGE POSTS -->
         <div id="adminTabManage" class="hidden space-y-4">
+          <div class="admin-section-heading">
+            <div><h2>Postingan</h2><p>Kelola stok dan detail akun.</p></div>
+            <button type="button" class="admin-primary" onclick="resetPostForm(); switchAdminTab('create')">+ Postingan baru</button>
+          </div>
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <input id="adminManageSearch" type="text" oninput="renderAdminPostsList()"
               placeholder="Cari postingan di dashboard..."
@@ -758,6 +787,22 @@
           </div>
 
           <div id="adminPostsList" class="space-y-3"></div>
+        </div>
+
+        <div id="adminTabComments" class="hidden space-y-4">
+          <div class="admin-section-heading">
+            <div><h2>Komentar customer</h2><p>Pertanyaan terbaru dari halaman akun.</p></div>
+            <button type="button" class="admin-secondary" onclick="loadAdminComments()">Muat ulang</button>
+          </div>
+          <div id="adminCommentsList" class="space-y-3" role="status"></div>
+        </div>
+
+        <div id="adminTabOrders" class="hidden space-y-4">
+          <div class="admin-section-heading">
+            <div><h2>Order masuk</h2><p>Periksa pengajuan dan perbarui statusnya.</p></div>
+            <button type="button" class="admin-secondary" onclick="loadAdminOrders()">Muat ulang</button>
+          </div>
+          <div id="adminOrdersList" class="space-y-3" role="status"></div>
         </div>
 
         <!-- TAB 3: STORE SETTINGS -->
@@ -860,7 +905,7 @@
   <script src="./js/firebase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./js/supabase-config.js?v=20261215-2"></script>
-  <script src="./js/app.js?v=20261215-admin-logos"></script>
+  <script src="./js/app.js?v=20261215-admin-workspace"></script>
 </body>
 
 </html>

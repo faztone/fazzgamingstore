@@ -23,13 +23,17 @@ fazz-gaming-store/
 1. Ekstrak `fazz-gaming-store.zip`.
 2. Buka **VS Code** > **File > Open Folder...** > pilih folder `fazz-gaming-store`.
 3. Klik kanan `index.html` > pilih **Open with Live Server** (atau klik tombol **Go Live** di pojok kanan bawah VS Code).
-4. Untuk demo lokal tanpa Firebase, klik **ADMIN LOGIN** lalu **Masuk Instan (Mode Demo Lokal VS Code)**.
+4. Buka **/admin** untuk dashboard. Untuk demo lokal tanpa Firebase, gunakan **Masuk Instan (Mode Demo Lokal VS Code)** jika tersedia.
 
 ## Menghubungkan ke Firebase Online (`fazz-gaming-store`)
 1. Buka Firebase Console (`fazz-gaming-store`) > **Project settings** > **Your apps**.
 2. Salin `firebaseConfig` dan tempelkan ke file `js/firebase-config.js`.
 3. Aktifkan **Authentication (Email/Password)** dan **Firestore Database**.
 4. Push ke GitHub atau jalankan `firebase deploy` untuk online di `https://fazz-gaming-store.web.app`.
+
+## Dashboard dan order
+
+Buka `/admin` untuk mengelola postingan dan melihat komentar serta order. Pengajuan order online memerlukan pengaturan izin Firestore terlebih dahulu. Ikuti [panduan pengaturan admin](docs/ADMIN_SETUP.md).
 
 ## Komentar customer dengan Supabase
 

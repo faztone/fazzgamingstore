@@ -501,3 +501,92 @@ html.admin-page #adminPageBackdrop {
 }
 html.admin-page #adminPageBackdrop a { color: var(--sf-muted); text-decoration: underline; }
 html.admin-page .modal-backdrop { background: #0c0e1470; }
+
+/* The admin workspace uses a compact, independent layout. */
+html.admin-page body {
+  background: #11151d !important;
+  background-image: none;
+}
+html.admin-page:has(#adminModal:not(.hidden)) #adminPageBackdrop { display: none; }
+html.admin-page #adminModal:not(.hidden) {
+  position: relative;
+  inset: auto;
+  display: block;
+  min-height: 100vh;
+  padding: 0;
+  background: none;
+  overflow: visible;
+}
+html.admin-page #adminModal > div {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #11151d;
+  overflow: visible;
+}
+html.admin-page #adminModal > div > div:first-child {
+  padding: 16px clamp(16px, 4vw, 56px);
+  background: #191e28;
+}
+html.admin-page #adminModal > div > div:nth-child(2) {
+  padding: 0 clamp(16px, 4vw, 56px);
+  gap: 20px;
+  background: #151a23;
+}
+html.admin-page #adminModal .admin-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 14px 0;
+  color: #aab3c1;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 13px;
+  font-weight: 700;
+}
+html.admin-page #adminModal .admin-tab-btn svg { width: 16px; height: 16px; }
+html.admin-page #adminModal .admin-tab-btn.is-active {
+  color: #f4f7ff;
+  border-bottom-color: #6b9cff;
+}
+html.admin-page #adminModal [data-admin-tab="create"] { display: none; }
+html.admin-page #adminModal > div > div:nth-child(3) {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(18px, 3vw, 38px) clamp(16px, 3vw, 34px);
+  overflow: visible;
+}
+.admin-store-link, .admin-secondary, .admin-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 13px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.admin-store-link, .admin-secondary { color: #c5cfde; border: 1px solid #354052; }
+.admin-primary, .order-dialog button[type="submit"] { color: white; background: #2864d7; }
+.admin-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.admin-section-heading h2 { color: #f4f7ff; font-size: 22px; font-weight: 800; }
+.admin-section-heading p, .admin-record p { color: #aab3c1; font-size: 13px; }
+.admin-record { padding: 16px; border: 1px solid #303847; border-radius: 9px; background: #1a202a; overflow-wrap: anywhere; }
+.admin-record strong { display: block; margin: 4px 0; color: #f4f7ff; font-size: 15px; }
+.admin-record-meta { color: #91a1b8; font-size: 11px; }
+.admin-order-status { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: #aab3c1; font-size: 12px; }
+.admin-order-status select { background: #11151d; color: #f4f7ff; border: 1px solid #354052; padding: 6px 10px; border-radius: 6px; }
+.order-dialog { width: min(100%, 440px); padding: 22px; border: 1px solid #354052; border-radius: 12px; background: #1a202a; }
+.order-dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.order-dialog h2 { font-size: 20px; font-weight: 800; }
+.order-dialog-header button { font-size: 24px; color: #aab3c1; }
+.order-dialog p { color: #b6c1d1; font-size: 13px; margin: 10px 0; }
+.order-dialog label { display: block; margin: 12px 0; font-size: 13px; font-weight: 700; }
+.order-dialog input { display: block; width: 100%; margin-top: 5px; padding: 10px; color: white; background: #11151d; border: 1px solid #354052; border-radius: 7px; }
+.order-dialog button[type="submit"] { padding: 10px 14px; border-radius: 7px; font-weight: 700; }
+.order-dialog a { display: inline-block; margin-top: 10px; color: #94b9ff; font-size: 13px; text-decoration: underline; }
+.order-dialog a.hidden, .order-dialog form.hidden { display: none; }

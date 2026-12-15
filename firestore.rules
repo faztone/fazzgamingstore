@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function ordersEnabled() {
+      return get(/databases/$(database)/documents/settings/store).data.ordersEnabled == true;
+    }
+
+    function validStatus(status) {
+      return status in ['new', 'processing', 'completed', 'cancelled'];
+    }
+
+    function validOrder() {
+      let d = request.resource.data;
+      let account = get(/databases/$(database)/documents/accounts/$(d.postId)).data;
+      return d.keys().hasAll(['postId', 'postTitle', 'game', 'price', 'customerName', 'whatsapp', 'status', 'createdAt']) &&
+        d.keys().hasOnly(['postId', 'postTitle', 'game', 'price', 'customerName', 'whatsapp', 'status', 'createdAt']) &&
+        d.postId is string && d.postId.size() > 0 && d.postId.size() <= 100 &&
+        d.customerName is string && d.customerName.size() > 0 && d.customerName.size() <= 60 &&
+        d.whatsapp is string && d.whatsapp.matches('^62[0-9]{8,13}$') &&
+        d.status == 'new' && d.createdAt == request.time &&
+        account.status == 'READY' && d.postTitle == account.title &&
+        d.game == account.game && d.price == account.price;
+    }
+
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    match /accounts/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /settings/{id} {
+      allow read: if id == 'store';
+      allow write: if isAdmin();
+    }
+
+    match /orders/{id} {
+      allow create: if ordersEnabled() && validOrder();
+      allow read: if isAdmin();
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        validStatus(request.resource.data.status) && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

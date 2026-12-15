@@ -199,6 +199,7 @@ let state = {
   settings: {
     whatsapp: '6281234567890',
     storeName: 'FAZZ GAMING',
+    ordersEnabled: false,
     statusText: 'Buka • Fast Respon 24 Jam'
   },
   wishlist: [],
@@ -390,13 +391,15 @@ function initFirebaseIfConfigured() {
 
     // Listen to Firestore posts in real-time
     fbDb.collection('accounts').orderBy('createdAt', 'desc').onSnapshot((snap) => {
-      if (!snap.empty) {
-        state.posts = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-        renderAllCatalogViews();
-        if (!document.getElementById('adminModal').classList.contains('hidden')) {
-          renderAdminPostsList();
-        }
+      state.posts = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+      renderAllCatalogViews();
+      if (!document.getElementById('adminModal').classList.contains('hidden')) {
+        renderAdminPostsList();
       }
+    }, (error) => {
+      console.error('Account catalog unavailable:', error);
+      state.posts = [];
+      renderAllCatalogViews();
     });
 
     // Listen to store settings
@@ -956,7 +959,15 @@ function openDetailModal(postId) {
 
   document.getElementById('detailDesc').textContent = post.desc;
 
-  // Build WhatsApp Order URL
+  renderDetailComments(postId);
+  setCommentFeedback('Memuat komentar...');
+  void loadPostComments(postId);
+  document.getElementById('detailModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  if (window.lucide) lucide.createIcons();
+}
+
+function buildOrderWhatsappUrl(post) {
   const waMsg = encodeURIComponent(
     `Halo Admin *${state.settings.storeName}*! Saya tertarik order akun berikut:\n\n` +
     `• *Kode Akun:* ${post.id}\n` +
@@ -965,17 +976,69 @@ function openDetailModal(postId) {
     `• *Harga:* ${formatRupiah(post.price)}\n\n` +
     `Apakah stok ini masih tersedia?`
   );
-  const waUrl = `https://wa.me/${state.settings.whatsapp.replace(/[^0-9]/g, '')}?text=${waMsg}`;
-  document.getElementById('detailWaBtnDesktop').href = waUrl;
-  document.getElementById('detailWaBtnMobile').href = waUrl;
+  return `https://wa.me/${state.settings.whatsapp.replace(/[^0-9]/g, '')}?text=${waMsg}`;
+}
 
-  renderDetailComments(postId);
-  setCommentFeedback('Memuat komentar...');
-  void loadPostComments(postId);
+function openOrderForm() {
+  const post = state.posts.find((item) => item.id === state.activeDetailId);
+  if (!post || post.status !== 'READY') {
+    showToast('Stok ini sudah tidak tersedia.');
+    return;
+  }
+  document.getElementById('customerOrderForm').reset();
+  document.getElementById('customerOrderForm').classList.remove('hidden');
+  document.getElementById('orderFeedback').textContent = '';
+  const link = document.getElementById('orderWhatsappLink');
+  link.href = buildOrderWhatsappUrl(post);
+  link.classList.remove('hidden');
+  document.getElementById('orderPostSummary').textContent = `${post.title} · ${formatRupiah(post.price)}`;
+  if (!state.isFirebaseLive || state.settings.ordersEnabled !== true) {
+    document.getElementById('customerOrderForm').classList.add('hidden');
+    document.getElementById('orderFeedback').textContent = 'Pengajuan online belum diaktifkan. Hubungi admin lewat WhatsApp.';
+  }
+  document.getElementById('orderModal').classList.remove('hidden');
+  document.getElementById('orderName').focus();
+}
 
-  document.getElementById('detailModal').classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
-  if (window.lucide) lucide.createIcons();
+function closeOrderForm() {
+  document.getElementById('orderModal').classList.add('hidden');
+}
+
+async function submitCustomerOrder(event) {
+  event.preventDefault();
+  const post = state.posts.find((item) => item.id === state.activeDetailId);
+  const feedback = document.getElementById('orderFeedback');
+  const button = document.getElementById('submitOrderBtn');
+  const customerName = document.getElementById('orderName').value.trim();
+  const whatsapp = document.getElementById('orderWhatsapp').value.replace(/[^0-9]/g, '');
+  if (!post || post.status !== 'READY') {
+    feedback.textContent = 'Stok sudah tidak tersedia.';
+    return;
+  }
+  if (!customerName || !/^62[0-9]{8,13}$/.test(whatsapp)) {
+    feedback.textContent = 'Isi nama dan nomor WhatsApp dengan awalan 62.';
+    return;
+  }
+  if (!state.isFirebaseLive || !fbDb || state.settings.ordersEnabled !== true) {
+    feedback.textContent = 'Pengajuan online belum tersedia. Hubungi admin lewat WhatsApp.';
+    return;
+  }
+  button.disabled = true;
+  feedback.textContent = 'Mengirim pengajuan...';
+  try {
+    await fbDb.collection('orders').add({
+      postId: post.id, postTitle: post.title, game: post.game, price: post.price,
+      customerName, whatsapp, status: 'new',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    document.getElementById('customerOrderForm').classList.add('hidden');
+    feedback.textContent = 'Pengajuan berhasil dikirim. Kamu bisa lanjut menghubungi admin lewat WhatsApp.';
+  } catch (error) {
+    console.error('Order submission failed:', error);
+    feedback.textContent = 'Pengajuan belum terkirim. Coba lagi atau hubungi admin lewat WhatsApp.';
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function closeDetailModal() {
@@ -1219,7 +1282,8 @@ function openAdminModal() {
 
   renderAdminPostsList();
   document.getElementById('adminModal').classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
+  if (!document.documentElement.classList.contains('admin-page')) document.body.style.overflow = 'hidden';
+  switchAdminTab('manage');
   if (window.lucide) lucide.createIcons();
 }
 
@@ -1229,18 +1293,103 @@ function closeAdminModal() {
 }
 
 function switchAdminTab(tab) {
+  const tabs = ['create', 'manage', 'comments', 'orders', 'settings'];
+  if (!tabs.includes(tab)) return;
   document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
     const active = btn.dataset.adminTab === tab;
-    btn.className = active
-      ? 'admin-tab-btn py-3 text-xs font-extrabold text-white border-b-2 border-[#1D6CE0] whitespace-nowrap flex items-center gap-1.5'
-      : 'admin-tab-btn py-3 text-xs font-bold text-slate-400 hover:text-white border-b-2 border-transparent whitespace-nowrap flex items-center gap-1.5';
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
   });
 
-  document.getElementById('adminTabCreate').classList.toggle('hidden', tab !== 'create');
-  document.getElementById('adminTabManage').classList.toggle('hidden', tab !== 'manage');
-  document.getElementById('adminTabSettings').classList.toggle('hidden', tab !== 'settings');
+  tabs.forEach((name) => {
+    const id = 'adminTab' + name.charAt(0).toUpperCase() + name.slice(1);
+    document.getElementById(id).classList.toggle('hidden', tab !== name);
+  });
 
   if (tab === 'manage') renderAdminPostsList();
+  if (tab === 'comments') void loadAdminComments();
+  if (tab === 'orders') void loadAdminOrders();
+}
+
+async function loadAdminComments() {
+  const container = document.getElementById('adminCommentsList');
+  container.textContent = 'Memuat komentar...';
+  try {
+    const client = getCommentsClient();
+    if (!client || !state.currentUser) throw new Error('Koneksi tidak tersedia');
+    const { data, error } = await client.from('customer_comments')
+      .select('id, post_id, author, body, created_at')
+      .order('created_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    if (!data?.length) {
+      container.textContent = 'Belum ada komentar customer.';
+      return;
+    }
+    container.innerHTML = data.map((comment) => {
+      const post = state.posts.find((item) => item.id === comment.post_id);
+      return `<article class="admin-record">
+        <div class="admin-record-meta">${escapeHtml(comment.author)} · ${escapeHtml(formatRelativeDate(Date.parse(comment.created_at)))}</div>
+        <strong>${escapeHtml(post?.title || comment.post_id)}</strong>
+        <p>${escapeHtml(comment.body)}</p>
+      </article>`;
+    }).join('');
+  } catch (error) {
+    console.error('Admin comments unavailable:', error);
+    container.textContent = 'Komentar gagal dimuat. Periksa koneksi Supabase lalu muat ulang.';
+  }
+}
+
+const ORDER_STATUS_LABELS = {
+  new: 'Baru', processing: 'Diproses', completed: 'Selesai', cancelled: 'Dibatalkan'
+};
+
+async function loadAdminOrders() {
+  const container = document.getElementById('adminOrdersList');
+  container.textContent = 'Memuat order...';
+  if (state.settings.ordersEnabled !== true) {
+    container.textContent = 'Order online belum diaktifkan. Ikuti panduan docs/ADMIN_SETUP.md di GitHub.';
+    return;
+  }
+  try {
+    if (!fbDb || !state.currentUser) throw new Error('Firebase belum terhubung');
+    const snap = await fbDb.collection('orders').orderBy('createdAt', 'desc').limit(100).get();
+    if (snap.empty) {
+      container.textContent = 'Belum ada pengajuan order.';
+      return;
+    }
+    container.innerHTML = snap.docs.map((doc) => {
+      const order = doc.data();
+      const date = order.createdAt?.toDate ? order.createdAt.toDate().toLocaleString('id-ID') : 'Baru saja';
+      return `<article class="admin-record">
+        <div class="admin-record-meta">${escapeHtml(date)} · ${escapeHtml(order.postId)}</div>
+        <strong>${escapeHtml(order.postTitle)}</strong>
+        <p>${escapeHtml(order.customerName)} · ${escapeHtml(order.whatsapp)} · ${formatRupiah(order.price)}</p>
+        <label class="admin-order-status">Status
+          <select data-order-id="${escapeHtml(doc.id)}" onchange="updateAdminOrderStatus(this.dataset.orderId, this.value)">
+            ${Object.entries(ORDER_STATUS_LABELS).map(([key, label]) =>
+              `<option value="${key}" ${order.status === key ? 'selected' : ''}>${label}</option>`).join('')}
+          </select>
+        </label>
+      </article>`;
+    }).join('');
+  } catch (error) {
+    console.error('Admin orders unavailable:', error);
+    container.textContent = 'Order gagal dimuat. Periksa izin Firestore dan pengaturan admin.';
+  }
+}
+
+async function updateAdminOrderStatus(orderId, status) {
+  if (!fbDb || !state.currentUser || !Object.hasOwn(ORDER_STATUS_LABELS, status)) return;
+  try {
+    await fbDb.collection('orders').doc(orderId).update({
+      status, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showToast('Status order diperbarui.');
+  } catch (error) {
+    console.error('Order update failed:', error);
+    showToast('Status order gagal diperbarui.');
+    await loadAdminOrders();
+  }
 }
 
 // Image Upload & Client-Side Compression
