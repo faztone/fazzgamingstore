@@ -4,6 +4,7 @@
 
 const STORAGE_KEYS = {
   POSTS: 'fazz_store_posts_v1',
+  POSTS_BACKUP: 'fazz_store_posts_backup_v1',
   SETTINGS: 'fazz_store_settings_v1',
   WISHLIST: 'fazz_store_wishlist_v1',
   COMMENTS: 'fazz_store_comments_v1',
@@ -223,6 +224,10 @@ let fbAuth = null;
 let fbDb = null;
 let commentsClient = null;
 const commentLoadVersions = new Map();
+let localPostBackup = [];
+let catalogLoadState = 'loading';
+const selectedRecoveryIds = new Set();
+const importedRecoveryIds = new Set();
 
 function isLocalDemoHost() {
   return ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) || window.location.protocol === 'file:';
@@ -313,9 +318,31 @@ document.addEventListener('DOMContentLoaded', () => {
 function loadLocalState() {
   try {
     const savedPosts = localStorage.getItem(STORAGE_KEYS.POSTS);
-    state.posts = savedPosts ? JSON.parse(savedPosts) : [...DEFAULT_SAMPLE_POSTS];
-    if (!savedPosts) {
-      localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(state.posts));
+    const parsedPosts = savedPosts ? JSON.parse(savedPosts) : [];
+    const savedBackup = localStorage.getItem(STORAGE_KEYS.POSTS_BACKUP);
+    const parsedBackup = savedBackup ? JSON.parse(savedBackup) : [];
+    localPostBackup = Array.isArray(parsedBackup) ? [...parsedBackup] : [];
+    if (Array.isArray(parsedPosts)) {
+      const backedUpIds = new Set(localPostBackup.map((post) => post?.id));
+      for (const post of parsedPosts) {
+        if (post && !backedUpIds.has(post.id)) {
+          localPostBackup.push(post);
+          backedUpIds.add(post.id);
+        }
+      }
+    }
+    if (localPostBackup.length) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.POSTS_BACKUP, JSON.stringify(localPostBackup));
+      } catch (error) {
+        console.warn('Browser backup storage is full:', error);
+      }
+    }
+    const localDemo = isLocalDemoHost() && !window.FAZZ_FIREBASE_CONFIG;
+    state.posts = localDemo ? (localPostBackup.length ? [...localPostBackup] : [...DEFAULT_SAMPLE_POSTS]) : [];
+    if (localDemo) {
+      catalogLoadState = 'local';
+      if (!savedPosts) localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(state.posts));
     }
 
     const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
@@ -334,7 +361,7 @@ function loadLocalState() {
     }
   } catch (err) {
     console.error('Error loading local state:', err);
-    state.posts = [...DEFAULT_SAMPLE_POSTS];
+    state.posts = isLocalDemoHost() && !window.FAZZ_FIREBASE_CONFIG ? [...DEFAULT_SAMPLE_POSTS] : [];
   }
   applyStoreSettingsToUI();
   updateAdminNavUI();
@@ -368,6 +395,7 @@ function initFirebaseIfConfigured() {
     fbAuth = firebase.auth();
     fbDb = firebase.firestore();
     state.isFirebaseLive = true;
+    catalogLoadState = 'loading';
 
     if (modeBadge) {
       modeBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5';
@@ -390,16 +418,20 @@ function initFirebaseIfConfigured() {
     });
 
     // Listen to Firestore posts in real-time
-    fbDb.collection('accounts').orderBy('createdAt', 'desc').onSnapshot((snap) => {
-      state.posts = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    fbDb.collection('accounts').onSnapshot({ includeMetadataChanges: true }, (snap) => {
+      catalogLoadState = snap.metadata.fromCache ? 'loading' : 'ready';
+      state.posts = snap.docs.map((doc) => ({ ...doc.data(), id: doc.id }))
+        .sort((a, b) => postTimestamp(b.createdAt) - postTimestamp(a.createdAt));
       renderAllCatalogViews();
       if (!document.getElementById('adminModal').classList.contains('hidden')) {
         renderAdminPostsList();
       }
     }, (error) => {
       console.error('Account catalog unavailable:', error);
+      catalogLoadState = 'error';
       state.posts = [];
       renderAllCatalogViews();
+      renderAdminPostsList();
     });
 
     // Listen to store settings
@@ -1565,6 +1597,18 @@ async function deleteAccountPost(postId) {
 function renderAdminPostsList() {
   const container = document.getElementById('adminPostsList');
   if (!container) return;
+  const count = document.getElementById('adminTabStockCount');
+  if (count) count.textContent = state.posts.length;
+  renderLocalPostRecovery();
+
+  if (!state.posts.length && catalogLoadState === 'loading') {
+    container.textContent = 'Memuat postingan dari Firestore...';
+    return;
+  }
+  if (catalogLoadState === 'error') {
+    container.textContent = 'Postingan gagal dimuat. Periksa koneksi dan izin Firestore.';
+    return;
+  }
 
   const q = (document.getElementById('adminManageSearch')?.value || '').trim().toLowerCase();
   const list = q
@@ -1572,7 +1616,11 @@ function renderAdminPostsList() {
     : state.posts;
 
   if (list.length === 0) {
-    container.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Belum ada postingan akun.</p>';
+    const message = q ? 'Tidak ada postingan yang cocok dengan pencarian.' :
+      (catalogLoadState === 'ready'
+        ? 'Firestore belum memiliki postingan. Jika data lama ada di browser lain, buka admin dari browser tersebut untuk memulihkannya.'
+        : 'Belum ada postingan akun.');
+    container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">${message}</p>`;
     return;
   }
 
@@ -1614,6 +1662,97 @@ function renderAdminPostsList() {
   }).join('');
 }
 
+function getLocalRecoveryCandidates() {
+  const existing = new Set(state.posts.map((post) => post.id));
+  const seen = new Set();
+  return localPostBackup.filter((post) => {
+    if (!post || typeof post.id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(post.id) ||
+        typeof post.title !== 'string' || !post.title.trim() ||
+        typeof post.game !== 'string' || !post.game.trim() ||
+        !['READY', 'SOLD'].includes(post.status) ||
+        !Number.isFinite(Number(post.price)) || Number(post.price) <= 0 ||
+        existing.has(post.id) || seen.has(post.id) || importedRecoveryIds.has(post.id)) return false;
+    seen.add(post.id);
+    return true;
+  });
+}
+
+function renderLocalPostRecovery() {
+  const section = document.getElementById('adminLocalRecovery');
+  const list = document.getElementById('adminRecoveryList');
+  if (!section || !list) return;
+  const candidates = getLocalRecoveryCandidates();
+  const visible = state.isFirebaseLive && !!state.currentUser && candidates.length > 0;
+  section.classList.toggle('hidden', !visible);
+  if (!visible) return;
+  list.innerHTML = candidates.map((post) => {
+    const sample = DEFAULT_SAMPLE_POSTS.some((item) => item.id === post.id && item.title === post.title);
+    return `<label class="admin-recovery-item">
+      <input type="checkbox" value="${escapeHtml(post.id)}" ${selectedRecoveryIds.has(post.id) ? 'checked' : ''}
+        onchange="selectRecoveryPost(this.value, this.checked)" />
+      <span>${escapeHtml(post.title)} <small>${escapeHtml(post.id)} · ${formatRupiah(post.price)}${sample ? ' · Data contoh' : ''}</small></span>
+    </label>`;
+  }).join('');
+  document.getElementById('importLocalPostsBtn').disabled = catalogLoadState !== 'ready';
+}
+
+function selectRecoveryPost(id, checked) {
+  if (checked) selectedRecoveryIds.add(id);
+  else selectedRecoveryIds.delete(id);
+}
+
+function makeRecoveredPost(post) {
+  const images = Array.isArray(post.images) ? post.images.filter((src) =>
+    typeof src === 'string' && !/[\s"'<>]/.test(src) &&
+    (/^https:\/\//i.test(src) || /^data:image\/(jpeg|png|webp);base64,/i.test(src))
+  ).slice(0, 4) : [];
+  return {
+    id: post.id, title: post.title.trim(), game: post.game.trim(),
+    platform: typeof post.platform === 'string' ? post.platform : 'Mobile Game',
+    status: post.status, price: Number(post.price), oldPrice: Number(post.oldPrice) || 0,
+    specs: Array.isArray(post.specs) ? post.specs.filter((value) => typeof value === 'string') : [],
+    isSultan: !!post.isSultan, desc: typeof post.desc === 'string' ? post.desc : '',
+    images, views: Number(post.views) || 0, createdAt: postTimestamp(post.createdAt) || Date.now()
+  };
+}
+
+async function importLocalPosts() {
+  const feedback = document.getElementById('adminRecoveryFeedback');
+  const button = document.getElementById('importLocalPostsBtn');
+  if (!state.currentUser || !fbDb || catalogLoadState !== 'ready') return;
+  const posts = getLocalRecoveryCandidates().filter((post) => selectedRecoveryIds.has(post.id));
+  if (!posts.length) {
+    feedback.textContent = 'Pilih postingan yang ingin diimpor terlebih dahulu.';
+    return;
+  }
+  button.disabled = true;
+  let imported = 0;
+  let skipped = 0;
+  let failed = 0;
+  for (const post of posts) {
+    try {
+      const ref = fbDb.collection('accounts').doc(post.id);
+      const created = await fbDb.runTransaction(async (transaction) => {
+        const snapshot = await transaction.get(ref);
+        if (snapshot.exists) return false;
+        transaction.set(ref, makeRecoveredPost(post));
+        return true;
+      });
+      if (created) imported++;
+      else skipped++;
+      importedRecoveryIds.add(post.id);
+      selectedRecoveryIds.delete(post.id);
+    } catch (error) {
+      console.error('Post recovery failed:', error);
+      failed++;
+    }
+  }
+  renderLocalPostRecovery();
+  button.disabled = false;
+  feedback.textContent = `Terimpor ${imported}, sudah ada ${skipped}, gagal ${failed}. Data browser tetap disimpan.`;
+  showToast(`Impor selesai: ${imported} postingan.`);
+}
+
 async function saveStoreSettings(e) {
   e.preventDefault();
   state.settings.whatsapp = document.getElementById('settingWaInput').value.trim();
@@ -1631,6 +1770,7 @@ async function saveStoreSettings(e) {
 }
 
 function persistLocalPosts() {
+  if (state.isFirebaseLive) return;
   try {
     localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(state.posts));
   } catch (err) {
@@ -1645,9 +1785,21 @@ function formatRupiah(num) {
   return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
 }
 
+function postTimestamp(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  if (value && typeof value.toMillis === 'function') return value.toMillis();
+  if (value && typeof value.seconds === 'number') return value.seconds * 1000;
+  if (typeof value === 'string' && value.trim()) {
+    const numeric = Number(value);
+    return Number.isFinite(numeric) ? numeric : (Date.parse(value) || 0);
+  }
+  return 0;
+}
+
 function formatRelativeDate(ts) {
-  if (!ts) return 'Baru saja';
-  const diffMin = Math.floor((Date.now() - ts) / 60000);
+  const timestamp = postTimestamp(ts);
+  if (!timestamp) return 'Tanggal belum tersedia';
+  const diffMin = Math.floor((Date.now() - timestamp) / 60000);
   if (diffMin < 1) return 'Baru saja';
   if (diffMin < 60) return `${diffMin} menit lalu`;
   const diffHr = Math.floor(diffMin / 60);

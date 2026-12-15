@@ -578,6 +578,14 @@ html.admin-page #adminModal > div > div:nth-child(3) {
 .admin-record { padding: 16px; border: 1px solid #303847; border-radius: 9px; background: #1a202a; overflow-wrap: anywhere; }
 .admin-record strong { display: block; margin: 4px 0; color: #f4f7ff; font-size: 15px; }
 .admin-record-meta { color: #91a1b8; font-size: 11px; }
+.admin-recovery { padding: 16px; border: 1px solid #39465b; border-radius: 9px; background: #1a202a; }
+.admin-recovery h3 { color: #f4f7ff; font-weight: 800; font-size: 15px; }
+.admin-recovery p { color: #aab3c1; font-size: 12px; margin: 6px 0 12px; }
+.admin-recovery-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #303847; color: #e1e7f0; font-size: 13px; }
+.admin-recovery-item input { accent-color: #6b9cff; }
+.admin-recovery-item small { display: block; color: #91a1b8; font-size: 11px; }
+.admin-recovery .admin-primary { margin-top: 10px; }
+.admin-recovery button:disabled { opacity: .5; cursor: not-allowed; }
 .admin-order-status { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: #aab3c1; font-size: 12px; }
 .admin-order-status select { background: #11151d; color: #f4f7ff; border: 1px solid #354052; padding: 6px 10px; border-radius: 6px; }
 .order-dialog { width: min(100%, 440px); padding: 22px; border: 1px solid #354052; border-radius: 12px; background: #1a202a; }

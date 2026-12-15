@@ -47,7 +47,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="./css/style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/storefront.css?v=3" />
+  <link rel="stylesheet" href="./css/storefront.css?v=4" />
 </head>
 
 <body class="bg-[#12161E] text-slate-100 antialiased selection:bg-[#1D6CE0] selection:text-white">
@@ -786,6 +786,13 @@
               instan.</span>
           </div>
 
+          <section id="adminLocalRecovery" class="hidden admin-recovery">
+            <h3>Pulihkan postingan dari browser</h3>
+            <p>Data berikut tersimpan di browser ini. Periksa dan pilih postingan yang ingin dipindahkan ke Firestore. Data contoh juga bisa muncul di sini.</p>
+            <div id="adminRecoveryList"></div>
+            <button type="button" id="importLocalPostsBtn" class="admin-primary" onclick="importLocalPosts()">Impor pilihan</button>
+            <p id="adminRecoveryFeedback" role="status"></p>
+          </section>
           <div id="adminPostsList" class="space-y-3"></div>
         </div>
 
@@ -905,7 +912,7 @@
   <script src="./js/firebase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./js/supabase-config.js?v=20261215-2"></script>
-  <script src="./js/app.js?v=20261215-admin-workspace"></script>
+  <script src="./js/app.js?v=20261215-catalog-recovery"></script>
 </body>
 
 </html>
