@@ -1,19 +1,9 @@
-/**
- * KONFIGURASI FIREBASE — FAZZ GAMING STORE
- * Saat dijalankan secara lokal di VS Code sebelum mengisi config ini,
- * website otomatis berjalan di "Local Demo Mode" menggunakan localStorage
- * sehingga kamu bisa langsung mencoba posting, edit, hapus, & login admin.
- *
- * Untuk menghubungkan ke Firebase Cloud (fazz-gaming-store):
- * Ganti isi window.FAZZ_FIREBASE_CONFIG dengan config dari Firebase Console:
- * Project Settings > General > Your apps > SDK setup and configuration
- */
-
 window.FAZZ_FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY_KAMU_DI_SINI",
+  apiKey: "AIzaSyAF9Si0zPSggy1GunXUKmMo5QzvGouIM3A",
   authDomain: "fazz-gaming-store.firebaseapp.com",
   projectId: "fazz-gaming-store",
   storageBucket: "fazz-gaming-store.firebasestorage.app",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  messagingSenderId: "244761688366",
+  appId: "1:244761688366:web:b44ab20c72f45ecf6ca2bf",
+  measurementId: "G-6QTEN0DN6V"
 };
