@@ -223,6 +223,61 @@ let state = {
 
 let fbAuth = null;
 let fbDb = null;
+let commentsClient = null;
+const commentLoadVersions = new Map();
+
+function isLocalDemoHost() {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) || window.location.protocol === 'file:';
+}
+
+function getCommentsClient() {
+  const config = window.FAZZ_SUPABASE_CONFIG;
+  if (!commentsClient && config?.url && config?.anonKey && window.supabase?.createClient) {
+    commentsClient = window.supabase.createClient(config.url, config.anonKey);
+  }
+  return commentsClient;
+}
+
+function setCommentFeedback(message, isError = false) {
+  const feedback = document.getElementById('commentFeedback');
+  feedback.textContent = message;
+  feedback.classList.toggle('hidden', !message);
+  feedback.classList.toggle('text-rose-400', isError);
+  feedback.classList.toggle('text-slate-400', !isError);
+}
+
+async function loadPostComments(postId) {
+  const version = (commentLoadVersions.get(postId) || 0) + 1;
+  commentLoadVersions.set(postId, version);
+  const isCurrent = () => commentLoadVersions.get(postId) === version;
+  try {
+    const client = getCommentsClient();
+    if (!client) throw new Error('Supabase belum dikonfigurasi');
+    const { data, error } = await client.from('customer_comments')
+      .select('author, body, created_at')
+      .eq('post_id', postId)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    if (!isCurrent()) return false;
+    state.comments[postId] = (data || []).reverse().map((row) => ({
+      author: row.author,
+      text: row.body,
+      time: formatRelativeDate(Date.parse(row.created_at))
+    }));
+    if (state.activeDetailId === postId) {
+      renderDetailComments(postId);
+      setCommentFeedback('');
+    }
+    return true;
+  } catch (error) {
+    console.error('Gagal memuat komentar Supabase:', error);
+    if (isCurrent() && state.activeDetailId === postId) {
+      setCommentFeedback('Komentar gagal dimuat. Coba buka kembali detail akun.', true);
+    }
+    return false;
+  }
+}
 
 // Initialize App
 document.addEventListener('DOMContentLoaded', () => {
@@ -251,15 +306,10 @@ function loadLocalState() {
     const savedWishlist = localStorage.getItem(STORAGE_KEYS.WISHLIST);
     state.wishlist = savedWishlist ? JSON.parse(savedWishlist) : [];
 
-    const savedComments = localStorage.getItem(STORAGE_KEYS.COMMENTS);
-    state.comments = savedComments ? JSON.parse(savedComments) : {
-      'FZZ-101': [
-        { author: 'Rizky_ML', text: 'Min, untuk bind moonton-nya dikasih sekalian email pertamanya?', time: '1 jam lalu' }
-      ]
-    };
+    state.comments = {};
 
     const savedDemoUser = localStorage.getItem(STORAGE_KEYS.DEMO_USER);
-    if (savedDemoUser) {
+    if (savedDemoUser && isLocalDemoHost() && !window.FAZZ_FIREBASE_CONFIG) {
       state.currentUser = JSON.parse(savedDemoUser);
     }
   } catch (err) {
@@ -284,6 +334,7 @@ function initFirebaseIfConfigured() {
 
   if (!isConfigured) {
     state.isFirebaseLive = false;
+    if (demoBox && isLocalDemoHost()) demoBox.classList.remove('hidden');
     if (modeBadge) {
       modeBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Local Demo Mode</span>';
     }
@@ -821,6 +872,8 @@ function openDetailModal(postId) {
   document.getElementById('detailWaBtnMobile').href = waUrl;
 
   renderDetailComments(postId);
+  setCommentFeedback('Memuat komentar...');
+  void loadPostComments(postId);
 
   document.getElementById('detailModal').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
@@ -855,27 +908,41 @@ function renderDetailComments(postId) {
   `).join('');
 }
 
-function submitPostComment(e) {
+async function submitPostComment(e) {
   e.preventDefault();
   if (!state.activeDetailId) return;
 
+  const postId = state.activeDetailId;
   const author = document.getElementById('commentAuthorInput').value.trim();
   const text = document.getElementById('commentTextInput').value.trim();
   if (!author || !text) return;
-
-  if (!state.comments[state.activeDetailId]) {
-    state.comments[state.activeDetailId] = [];
+  const button = e.currentTarget.querySelector('button[type="submit"]');
+  if (button.disabled) return;
+  button.disabled = true;
+  setCommentFeedback('Mengirim komentar...');
+  try {
+    const client = getCommentsClient();
+    if (!client) throw new Error('Supabase belum dikonfigurasi');
+    const { error } = await client.from('customer_comments').insert({
+      post_id: postId,
+      author,
+      body: text
+    });
+    if (error) throw error;
+    if (state.activeDetailId === postId) {
+      document.getElementById('commentTextInput').value = '';
+    }
+    const loaded = await loadPostComments(postId);
+    if (state.activeDetailId === postId) {
+      showToast('Komentar berhasil dikirim!');
+      if (!loaded) setCommentFeedback('Komentar terkirim, tetapi daftar gagal dimuat. Buka kembali detail akun.', true);
+    }
+  } catch (error) {
+    console.error('Gagal mengirim komentar Supabase:', error);
+    if (state.activeDetailId === postId) setCommentFeedback('Komentar gagal dikirim. Coba lagi nanti.', true);
+  } finally {
+    button.disabled = false;
   }
-  state.comments[state.activeDetailId].push({
-    author,
-    text,
-    time: 'Baru saja'
-  });
-
-  localStorage.setItem(STORAGE_KEYS.COMMENTS, JSON.stringify(state.comments));
-  document.getElementById('commentTextInput').value = '';
-  renderDetailComments(state.activeDetailId);
-  showToast('Komentar berhasil dikirim!');
 }
 
 function copyPostLink() {
@@ -965,7 +1032,7 @@ function updateAdminNavUI() {
   if (state.currentUser) {
     if (btnText) btnText.textContent = 'DASHBOARD ADMIN';
     if (mobLabel) mobLabel.textContent = 'Dashboard';
-    if (emailLabel) emailLabel.textContent = state.currentUser.email || 'admin@fazzgaming.com';
+    if (emailLabel) emailLabel.textContent = state.currentUser.email || 'Admin';
   } else {
     if (btnText) btnText.textContent = 'ADMIN LOGIN';
     if (mobLabel) mobLabel.textContent = 'Admin';
@@ -1010,18 +1077,14 @@ async function handleAdminLoginSubmit(e) {
       errEl.classList.remove('hidden');
     }
   } else {
-    // Local Demo Mode Login
-    if (email === 'admin@fazzgaming.com' && password === 'admin123') {
-      instantDemoLogin();
-    } else {
-      errEl.textContent = 'Mode Demo Lokal: gunakan admin@fazzgaming.com / admin123 atau klik tombol Masuk Instan di bawah.';
-      errEl.classList.remove('hidden');
-    }
+    errEl.textContent = 'Firebase belum terhubung. Demo tersedia hanya di server lokal.';
+    errEl.classList.remove('hidden');
   }
 }
 
 function instantDemoLogin() {
-  state.currentUser = { email: 'admin@fazzgaming.com', uid: 'local-admin' };
+  if (!isLocalDemoHost() || state.isFirebaseLive) return;
+  state.currentUser = { email: 'Demo Lokal', uid: 'local-admin' };
   localStorage.setItem(STORAGE_KEYS.DEMO_USER, JSON.stringify(state.currentUser));
   updateAdminNavUI();
   closeLoginModal();

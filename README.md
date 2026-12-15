@@ -23,10 +23,18 @@ fazz-gaming-store/
 1. Ekstrak `fazz-gaming-store.zip`.
 2. Buka **VS Code** > **File > Open Folder...** > pilih folder `fazz-gaming-store`.
 3. Klik kanan `index.html` > pilih **Open with Live Server** (atau klik tombol **Go Live** di pojok kanan bawah VS Code).
-4. Untuk login admin di mode lokal: klik **ADMIN LOGIN** di pojok kanan atas, lalu klik **Masuk Instan (Mode Demo Lokal VS Code)** atau login pakai `admin@fazzgaming.com` / `admin123`.
+4. Untuk demo lokal tanpa Firebase, klik **ADMIN LOGIN** lalu **Masuk Instan (Mode Demo Lokal VS Code)**.
 
 ## Menghubungkan ke Firebase Online (`fazz-gaming-store`)
 1. Buka Firebase Console (`fazz-gaming-store`) > **Project settings** > **Your apps**.
 2. Salin `firebaseConfig` dan tempelkan ke file `js/firebase-config.js`.
 3. Aktifkan **Authentication (Email/Password)** dan **Firestore Database**.
 4. Push ke GitHub atau jalankan `firebase deploy` untuk online di `https://fazz-gaming-store.web.app`.
+
+## Komentar customer dengan Supabase
+
+1. Buka proyek Supabase, lalu jalankan `supabase/customer_comments.sql` di **SQL Editor**.
+2. Isi `url` dan `anonKey` di `js/supabase-config.js` dengan Project URL dasar dan publishable key (atau legacy anon key). Jangan gunakan secret key atau service role key di browser.
+3. Buka detail akun, isi nama dan komentar, lalu kirim. Cek tabel `customer_comments` di **Table Editor**.
+
+Komentar disimpan berdasarkan kode akun (`post_id`) dan dimuat ulang saat detail dibuka. Komentar lama di `localStorage` tidak dimigrasikan otomatis. Komentar dapat dibaca dan dikirim pengunjung tanpa login. Untuk situs publik, tambahkan moderasi dan pembatasan spam sebelum menerima trafik besar.
