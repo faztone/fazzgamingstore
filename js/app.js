@@ -64,28 +64,25 @@ const GAME_CATALOG_META = [
 
 const HERO_SLIDES = [
   {
-    tag: 'STOK AKUN TERVERIFIKASI',
-    title: 'JUAL BELI AKUN GAME <br class="hidden sm:inline" />AMAN & FULL GARANSI',
-    subtitle: 'Data lengkap, anti hackback, proses serah terima cepat langsung via WhatsApp Admin resmi.',
-    ribbon: 'AKUN SULTAN & SPEK DEWA',
-    priceMain: '50RB',
-    priceSub: '-AN'
+    tag: 'FAZZ GAME MARKET',
+    title: 'Temukan akun game favoritmu',
+    subtitle: 'Jelajahi stok akun pilihan, cek spesifikasi, dan hubungi admin langsung lewat WhatsApp.',
+    ribbon: 'KATALOG AKUN GAME',
+    art: 'mobile-legends'
   },
   {
-    tag: 'CLASH OF CLANS & MLBB',
-    title: 'TH 16 MAX & MYTHICAL <br class="hidden sm:inline" />IMMORTAL SIAP MAIN',
-    subtitle: 'Koleksi skin Collector, Legend, KOF, serta base COC dinding & hero rata kanan.',
-    ribbon: 'DISKON STOK MINGGU INI',
-    priceMain: '20%',
-    priceSub: ' OFF'
+    tag: 'GAME LIBRARY',
+    title: 'Banyak game, satu katalog',
+    subtitle: 'Pilih game yang kamu mainkan dan temukan akun yang cocok dengan kebutuhanmu.',
+    ribbon: 'JELAJAHI GAME',
+    art: 'genshin-impact'
   },
   {
-    tag: 'REKBER & JASA AMANKAN AKUN',
-    title: 'TRANSAKSI CEPAT VIA <br class="hidden sm:inline" />QRIS, BANK & E-WALLET',
-    subtitle: 'Setiap akun dicek keamanannya sebelum diposting. Garansi uang kembali 100%.',
-    ribbon: 'ADMIN FAST RESPON',
-    priceMain: '24',
-    priceSub: ' JAM'
+    tag: 'FAZZ GAMING STORE',
+    title: 'Cek stok sebelum order',
+    subtitle: 'Lihat status, harga, dan detail akun sebelum menghubungi admin.',
+    ribbon: 'PILIHAN AKUN',
+    art: 'clash-of-clans'
   }
 ];
 
@@ -304,6 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderGamePosters();
   renderAllCatalogViews();
   updateWishlistBadges();
+  initStoreNavigation();
   startHeroAutoSlide();
   if (window.lucide) lucide.createIcons();
 });
@@ -418,6 +416,7 @@ let heroTimer = null;
 
 function startHeroAutoSlide() {
   if (heroTimer) clearInterval(heroTimer);
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   heroTimer = setInterval(() => {
     nextHeroSlide();
   }, 6000);
@@ -428,16 +427,19 @@ function goToHeroSlide(index) {
   const slide = HERO_SLIDES[state.heroSlideIndex];
 
   document.getElementById('heroSlideTag').textContent = slide.tag;
-  document.getElementById('heroSlideTitle').innerHTML = slide.title;
+  document.getElementById('heroSlideTitle').textContent = slide.title;
   document.getElementById('heroSlideSubtitle').textContent = slide.subtitle;
   document.getElementById('heroRibbonLabel').textContent = slide.ribbon;
-  document.getElementById('heroPriceHighlight').innerHTML = `${slide.priceMain}<span class="text-xl sm:text-2xl text-cyan-400">${slide.priceSub}</span>`;
+  const banner = document.getElementById('heroBanner');
+  if (banner) {
+    banner.dataset.slide = String(state.heroSlideIndex);
+    banner.style.setProperty('--hero-image', `url('./assets/games/${slide.art}.webp')`);
+  }
 
   const dots = document.getElementById('heroDots').children;
   for (let i = 0; i < dots.length; i++) {
-    dots[i].className = i === state.heroSlideIndex
-      ? 'w-6 h-1.5 rounded-full bg-white transition-all'
-      : 'w-2 h-1.5 rounded-full bg-white/30 hover:bg-white/60 transition-all';
+    dots[i].classList.toggle('is-active', i === state.heroSlideIndex);
+    dots[i].setAttribute('aria-pressed', String(i === state.heroSlideIndex));
   }
 }
 
@@ -452,31 +454,95 @@ function prevHeroSlide() {
 // ==========================================================================
 // 6 GAME POSTERS GRID & FILTERS
 // ==========================================================================
+function gameArtwork(name) {
+  const slug = String(name || '').toLowerCase().replace(/\s+/g, '-');
+  const known = GAME_CATALOG_META.some((game) => game.name === name);
+  return known ? `./assets/games/${slug}.webp` : './assets/fazz-mark.svg';
+}
+
+function postArtwork(post) {
+  const image = post.images && post.images[0];
+  if (image && !image.startsWith('data:image/svg+xml')) return image;
+  return gameArtwork(post.game);
+}
+
 function renderGamePosters() {
   const container = document.getElementById('gamePostersGrid');
   if (!container) return;
 
-  container.innerHTML = GAME_CATALOG_META.map((g) => {
-    const isActive = state.filters.game === g.name;
-    const posterUrl = makeGamePosterSvg(g.name, g.publisher, g.c1, g.c2, g.tag);
+  container.innerHTML = GAME_CATALOG_META.map((game) => {
+    const active = state.filters.game === game.name;
+    const count = state.posts.filter((post) => post.game === game.name && post.status === 'READY').length;
     return `
-      <button
-        onclick="toggleGamePosterFilter('${g.name}')"
-        class="game-poster-card group text-left aspect-[3/4] bg-[#1C212C] ${isActive ? 'active-poster' : ''}"
-      >
-        <img src="${posterUrl}" alt="${g.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-        <div class="absolute inset-0 flex flex-col justify-between p-3.5">
-          <div class="flex justify-end">
-            ${isActive ? '<span class="px-2 py-0.5 rounded bg-cyan-500 text-[#0b1120] text-[10px] font-black uppercase">AKTIF</span>' : ''}
-          </div>
-          <div class="space-y-0.5">
-            <h3 class="font-extrabold text-sm sm:text-base text-white leading-tight drop-shadow">${g.name}</h3>
-            <p class="text-[11px] font-medium text-slate-300">${g.publisher}</p>
-          </div>
-        </div>
-      </button>
-    `;
+      <button onclick="toggleGamePosterFilter('${game.name}')" aria-pressed="${active}"
+        class="game-poster-card ${active ? 'active-poster' : ''}">
+        <span class="game-art"><img src="${gameArtwork(game.name)}" alt="" loading="lazy" /></span>
+        <span class="game-card-name">${escapeHtml(game.name)}</span>
+        <span class="game-card-meta">${count} stok ready</span>
+      </button>`;
   }).join('');
+}
+
+function renderFeaturedProducts() {
+  const container = document.getElementById('featuredProducts');
+  if (!container) return;
+  const posts = state.posts.filter((post) => post.status === 'READY')
+    .sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 4);
+  if (!posts.length) {
+    container.innerHTML = '<p class="featured-empty">Belum ada stok ready untuk ditampilkan.</p>';
+    return;
+  }
+  const lead = posts[0];
+  container.innerHTML = `
+    <button class="featured-lead" data-feature-id="${escapeHtml(lead.id)}">
+      <img src="${gameArtwork(lead.game)}" alt="" />
+      <span class="featured-shade"></span>
+      <span class="featured-content">
+        <span class="featured-label"><i data-lucide="crown"></i> PILIHAN UTAMA</span>
+        <strong>${escapeHtml(lead.title)}</strong>
+        <span class="featured-price">${formatRupiah(lead.price)} <i data-lucide="arrow-up-right"></i></span>
+      </span>
+    </button>
+    <div class="featured-list">
+      ${posts.slice(1).map((post, index) => `
+        <button class="featured-row" data-feature-id="${escapeHtml(post.id)}">
+          <span class="featured-rank">#0${index + 2}</span>
+          <img src="${gameArtwork(post.game)}" alt="" />
+          <span class="featured-row-copy"><strong>${escapeHtml(post.game)}</strong><small>${formatRupiah(post.price)}</small></span>
+          <i data-lucide="chevron-right"></i>
+        </button>`).join('')}
+    </div>`;
+}
+
+function initStoreNavigation() {
+  const hero = document.querySelector('.hero-section');
+  const pauseHero = () => { if (heroTimer) clearInterval(heroTimer); };
+  hero?.addEventListener('mouseenter', pauseHero);
+  hero?.addEventListener('mouseleave', startHeroAutoSlide);
+  hero?.addEventListener('focusin', pauseHero);
+  hero?.addEventListener('focusout', (event) => {
+    if (!hero.contains(event.relatedTarget)) startHeroAutoSlide();
+  });
+  const featured = document.getElementById('featuredProducts');
+  featured?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-feature-id]');
+    if (button) openDetailModal(button.dataset.featureId);
+  });
+  const links = [...document.querySelectorAll('[data-nav]')];
+  const sections = links.map((link) => document.getElementById(link.dataset.nav));
+  const update = () => {
+    let current = 0;
+    for (let i = 1; i < sections.length; i++) {
+      if (sections[i] && sections[i].getBoundingClientRect().top <= 145) current = i;
+    }
+    links.forEach((link, i) => {
+      link.classList.toggle('is-active', i === current);
+      if (i === current) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  };
+  window.addEventListener('scroll', update, { passive: true });
+  update();
 }
 
 function toggleGamePosterFilter(gameName) {
@@ -642,6 +708,8 @@ function renderAllCatalogViews() {
   }
 
   renderBloggerSidebar();
+  renderGamePosters();
+  renderFeaturedProducts();
   if (window.lucide) lucide.createIcons();
 }
 
@@ -652,7 +720,7 @@ function renderGridCards(posts) {
   container.innerHTML = posts.map((post) => {
     const isReady = post.status === 'READY';
     const isSaved = state.wishlist.includes(post.id);
-    const thumb = (post.images && post.images[0]) || makeAccountThumbSvg(post.game, post.title, '#1e3a8a', '#0f172a');
+    const thumb = postArtwork(post);
 
     return `
       <article class="account-card rounded-2xl overflow-hidden flex flex-col justify-between group">
@@ -725,7 +793,7 @@ function renderBloggerPosts(posts) {
 
   container.innerHTML = posts.map((post) => {
     const isReady = post.status === 'READY';
-    const thumb = (post.images && post.images[0]) || makeAccountThumbSvg(post.game, post.title, '#1e3a8a', '#0f172a');
+    const thumb = postArtwork(post);
     const commentCount = (state.comments[post.id] || []).length;
 
     return `

@@ -44,185 +44,97 @@
 
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="./css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/storefront.css?v=1" />
 </head>
 
 <body class="bg-[#12161E] text-slate-100 antialiased selection:bg-[#1D6CE0] selection:text-white">
 
-  <!-- TOP HEADER & SUB-NAVBAR -->
-  <header class="sticky top-0 z-40 bg-[#161B24]/95 backdrop-blur-md border-b border-white/[0.07]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <a href="#beranda" onclick="resetAllFilters()" class="flex items-center gap-3 group shrink-0">
-        <div class="w-10 h-10 rounded-xl overflow-hidden bg-[#0e131d] border border-cyan-400/30 logo-glow shrink-0">
-          <img id="headerLogoImg" src="./assets/logo.jpeg"
-            onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%230b1120%22/><text x=%2250%22 y=%2264%22 font-size=%2248%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22%2306b6d4%22>F</text></svg>'"
-            alt="Fazz Gaming Store"
-            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-        </div>
+  <aside class="store-rail" aria-label="Navigasi utama">
+    <a class="rail-brand" href="#beranda" aria-label="Fazz Gaming Store, beranda">
+      <img src="./assets/fazz-mark.svg" alt="" />
+    </a>
+    <nav class="rail-nav">
+      <a href="#beranda" data-nav="beranda" class="is-active"><i data-lucide="house"></i><span>Beranda</span></a>
+      <a href="#featuredSection" data-nav="featuredSection"><i data-lucide="sparkles"></i><span>Unggulan</span></a>
+      <a href="#gameGridSection" data-nav="gameGridSection"><i data-lucide="gamepad-2"></i><span>Game</span></a>
+      <a href="#katalogSection" data-nav="katalogSection"><i data-lucide="layers-3"></i><span>Katalog</span></a>
+      <span class="rail-divider"></span>
+      <button onclick="openWishlistDrawer()"><i data-lucide="heart"></i><span>Wishlist</span></button>
+      <a href="#caraOrderSection" data-nav="caraOrderSection"><i data-lucide="clipboard-list"></i><span>Cara Order</span></a>
+    </nav>
+  </aside>
+  <header class="store-header">
+    <div class="store-header-inner">
+      <a class="store-wordmark" href="#beranda">
+        <img class="mobile-brand-mark" src="./assets/fazz-mark.svg" alt="" />
         <div>
-          <div class="flex items-center gap-1.5">
-            <span id="storeBrandName"
-              class="font-extrabold text-sm sm:text-base tracking-wide text-white uppercase">FAZZ GAMING</span>
-            <span
-              class="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">STORE</span>
-          </div>
-          <p id="storeStatusBadge" class="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-            <span>Buka • Fast Respon 24 Jam</span>
-          </p>
+          <div class="wordmark-title"><span id="storeBrandName">FAZZ GAMING</span><b>STORE</b></div>
+          <p id="storeStatusBadge" class="store-status"><span class="status-dot"></span><span>Buka · Fast Respon 24 Jam</span></p>
         </div>
       </a>
-
-      <nav class="hidden md:flex items-center gap-7 text-xs font-bold tracking-wider uppercase text-slate-300">
-        <a href="#beranda" onclick="resetAllFilters()" class="hover:text-white transition-colors">BERANDA</a>
-        <a href="#katalogSection" class="hover:text-white transition-colors">KATALOG AKUN</a>
-        <a href="#caraOrderSection" class="hover:text-white transition-colors">CARA ORDER</a>
-        <button onclick="openWishlistDrawer()" class="hover:text-white transition-colors flex items-center gap-1.5">
-          <span>WISHLIST</span>
-          <span id="navWishlistCount"
-            class="px-1.5 py-0.5 text-[10px] rounded-full bg-white/10 text-cyan-300 font-mono">0</span>
-        </button>
-      </nav>
-
-      <div class="flex items-center gap-2.5">
-        <button id="adminActionBtn" onclick="handleAdminNavClick()"
-          class="bg-[#1D6CE0] hover:bg-[#1759BD] active:scale-[0.98] text-white text-xs font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-lg transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2">
-          <i data-lucide="shield-check" class="w-4 h-4"></i>
-          <span id="adminActionBtnText">ADMIN LOGIN</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Row 2: Sub-Navbar -->
-    <div class="border-t border-white/[0.06] bg-[#141821]">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-4 sm:gap-6 flex-1 min-w-0">
-          <div class="relative flex-1 max-w-xs sm:max-w-sm">
-            <i data-lucide="search"
-              class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input id="searchInput" type="text" oninput="handleSearch(this.value)"
-              placeholder="Cari nama game, hero, TH, skin..."
-              class="w-full bg-[#1C212C] hover:bg-[#212734] focus:bg-[#212734] text-xs sm:text-sm text-white placeholder-slate-400 pl-10 pr-8 py-2 rounded-lg border border-white/15 focus:border-[#1D6CE0] focus:outline-none transition-colors" />
-            <button id="clearSearchBtn" onclick="clearSearch()"
-              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-              title="Hapus pencarian">
-              <i data-lucide="x" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-
-          <div class="hidden sm:flex items-center gap-5 text-sm">
-            <button onclick="scrollToSection('katalogSection')"
-              class="font-bold text-white hover:text-cyan-400 transition-colors">
-              Discover
-            </button>
-            <button onclick="resetAllFilters(); scrollToSection('gameGridSection')"
-              class="font-medium text-slate-300 hover:text-white transition-colors">
-              Semua Game
-            </button>
-          </div>
+      <div class="header-actions">
+        <div class="store-search">
+          <i data-lucide="search" aria-hidden="true"></i>
+          <input id="searchInput" type="search" aria-label="Cari akun atau game" placeholder="Cari akun atau game..." oninput="handleSearch(this.value)" onkeydown="if(event.key==='Enter') scrollToSection('katalogSection')" />
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden" aria-label="Hapus pencarian"><i data-lucide="x"></i></button>
         </div>
-
-        <div class="flex items-center gap-2">
-          <span id="engineModeBadge"
-            class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-            <span>Local Demo Mode</span>
-          </span>
-        </div>
+        <button class="header-wishlist" onclick="openWishlistDrawer()" aria-label="Buka wishlist"><i data-lucide="heart"></i><span id="navWishlistCount">0</span></button>
+        <button id="adminActionBtn" class="header-admin" onclick="handleAdminNavClick()"><i data-lucide="shield-check"></i><span id="adminActionBtnText">ADMIN LOGIN</span></button>
+        <span id="engineModeBadge" class="engine-badge">Local Demo Mode</span>
       </div>
     </div>
   </header>
 
   <!-- MAIN CONTENT CONTAINER -->
-  <main id="beranda" class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-8 sm:space-y-10">
+  <main id="beranda" class="store-main">
 
-    <!-- 1. HERO PROMO BANNER -->
-    <section aria-label="Promo Utama" class="relative">
-      <div class="hero-banner-shell rounded-2xl shadow-2xl">
-        <div class="hero-top-ribbon inline-flex items-center gap-2.5 pl-4 pr-8 py-2 relative z-20">
-          <img src="./assets/logo.jpeg" alt="Logo" class="w-6 h-6 rounded-md object-cover border border-white/30" />
-          <span class="text-xs font-extrabold tracking-wider text-white uppercase">FAZZ GAMING STORE</span>
+    <section class="hero-section" aria-label="Sorotan Fazz Gaming Store">
+      <div class="hero-frame">
+        <div id="heroBanner" class="store-hero" data-slide="0">
+          <div class="hero-art" aria-hidden="true"></div>
+          <div class="hero-shade" aria-hidden="true"></div>
+          <div class="hero-copy">
+            <span class="hero-kicker" id="heroSlideTag"><span class="kicker-dot"></span> FAZZ GAME MARKET</span>
+            <h1 id="heroSlideTitle">Temukan akun game favoritmu</h1>
+            <p id="heroSlideSubtitle">Jelajahi stok akun pilihan, cek spesifikasi, dan hubungi admin langsung lewat WhatsApp.</p>
+            <div class="hero-actions">
+              <button class="hero-cta" onclick="scrollToSection('katalogSection')">Jelajahi katalog <i data-lucide="arrow-up-right"></i></button>
+              <span class="hero-caption" id="heroRibbonLabel">KATALOG AKUN GAME</span>
+            </div>
+          </div>
+          <span class="hero-watermark" aria-hidden="true">FAZZ / 01</span>
         </div>
-
-        <div class="hero-diagonal-accent absolute inset-y-0 right-0 w-2/3 pointer-events-none"></div>
-
-        <div id="heroSliderContent"
-          class="relative z-10 px-5 sm:px-10 pt-4 pb-8 sm:py-9 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div class="flex items-center gap-4 sm:gap-6">
-            <div
-              class="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-cyan-400/40 shadow-2xl logo-glow shrink-0 bg-[#0c111d]">
-              <img src="./assets/logo.jpeg" alt="Fazz Gaming" class="w-full h-full object-cover" />
-            </div>
-            <div class="space-y-1.5">
-              <span id="heroSlideTag"
-                class="inline-block text-[11px] font-bold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-400/25 px-2.5 py-0.5 rounded">
-                STOK AKUN TERVERIFIKASI
-              </span>
-              <h1 id="heroSlideTitle"
-                class="text-xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
-                JUAL BELI AKUN GAME <br class="hidden sm:inline" />AMAN & FULL GARANSI
-              </h1>
-              <p id="heroSlideSubtitle" class="text-xs sm:text-sm text-slate-300 max-w-md">
-                Data lengkap, anti hackback, proses serah terima cepat langsung via WhatsApp Admin resmi.
-              </p>
-            </div>
-          </div>
-
-          <div class="flex flex-col items-start md:items-end gap-3 shrink-0 w-full md:w-auto">
-            <div class="skew-badge bg-[#1D6CE0] px-4 py-1.5 shadow-lg">
-              <span id="heroRibbonLabel" class="text-xs sm:text-sm font-black tracking-wider text-white uppercase">
-                AKUN SULTAN & SPEK DEWA
-              </span>
-            </div>
-
-            <div class="flex items-center gap-3">
-              <div class="text-left md:text-right leading-none">
-                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-300">MULAI</span>
-                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">HARGA</span>
-              </div>
-              <div id="heroPriceHighlight" class="text-4xl sm:text-5xl font-black text-white tracking-tighter">
-                50RB<span class="text-xl sm:text-2xl text-cyan-400">-AN</span>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-3 pt-1">
-              <div
-                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/25 bg-white/5 text-[11px] font-bold text-white">
-                <i data-lucide="clock" class="w-3.5 h-3.5 text-cyan-400"></i>
-                <span>24 HOURS READY</span>
-              </div>
-              <button onclick="scrollToSection('katalogSection')"
-                class="bg-white text-[#12161E] hover:bg-cyan-300 font-extrabold text-xs px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-md">
-                <span>Lihat Stok</span>
-                <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
+      </div>
+      <div class="hero-controls">
+        <div id="heroDots" class="hero-dots">
+          <button onclick="goToHeroSlide(0)" class="is-active" aria-label="Banner 1"></button>
+          <button onclick="goToHeroSlide(1)" aria-label="Banner 2"></button>
+          <button onclick="goToHeroSlide(2)" aria-label="Banner 3"></button>
         </div>
-
-        <div class="relative z-20 px-5 sm:px-10 pb-3.5 flex items-center justify-between">
-          <div class="flex items-center gap-2" id="heroDots">
-            <button onclick="goToHeroSlide(0)" class="w-6 h-1.5 rounded-full bg-white transition-all"></button>
-            <button onclick="goToHeroSlide(1)"
-              class="w-2 h-1.5 rounded-full bg-white/30 hover:bg-white/60 transition-all"></button>
-            <button onclick="goToHeroSlide(2)"
-              class="w-2 h-1.5 rounded-full bg-white/30 hover:bg-white/60 transition-all"></button>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="prevHeroSlide()" aria-label="Slide Sebelumnya"
-              class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors">
-              <i data-lucide="chevron-left" class="w-4 h-4"></i>
-            </button>
-            <button onclick="nextHeroSlide()" aria-label="Slide Berikutnya"
-              class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors">
-              <i data-lucide="chevron-right" class="w-4 h-4"></i>
-            </button>
-          </div>
+        <div class="hero-arrows">
+          <button onclick="prevHeroSlide()" aria-label="Banner sebelumnya"><i data-lucide="chevron-left"></i></button>
+          <button onclick="nextHeroSlide()" aria-label="Banner berikutnya"><i data-lucide="chevron-right"></i></button>
         </div>
       </div>
     </section>
 
+    <section id="featuredSection" class="store-section">
+      <div class="section-heading">
+        <div class="section-eyebrow"><span>LV.01</span> SPOTLIGHT</div>
+        <h2>Produk Unggulan</h2>
+        <p>Beberapa akun pilihan dari katalog Fazz.</p>
+      </div>
+      <div id="featuredProducts" class="featured-grid"></div>
+    </section>
+
     <!-- 2. CATEGORY TABS & 6 VERTICAL GAME POSTERS -->
-    <section id="gameGridSection" class="space-y-5">
+    <section id="gameGridSection" class="store-section">
+      <div class="section-heading">
+        <div class="section-eyebrow"><span>LV.02</span> GAME LIBRARY</div>
+        <h2>Semua Game</h2>
+        <p>Pilih game untuk melihat akun yang tersedia.</p>
+      </div>
       <div class="flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar border-b border-white/10 pb-px">
         <button onclick="setPlatformTab('ALL')" data-tab="ALL" class="cat-tab active pb-3 text-xs sm:text-sm">Semua
           Game</button>
@@ -240,7 +152,12 @@
     </section>
 
     <!-- 3. BLOGGER CATALOG FEED & GRID SECTION -->
-    <section id="katalogSection" class="space-y-5 pt-2">
+    <section id="katalogSection" class="store-section">
+      <div class="section-heading">
+        <div class="section-eyebrow"><span>LV.03</span> ACCOUNT MARKET</div>
+        <h2>Katalog Akun</h2>
+        <p>Periksa detail, harga, dan status setiap akun.</p>
+      </div>
       <div
         class="bg-[#191E28] border border-white/[0.08] rounded-xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
         <div class="flex flex-wrap items-center gap-2.5">
@@ -938,7 +855,7 @@
   <script src="./js/firebase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./js/supabase-config.js?v=20261215-2"></script>
-  <script src="./js/app.js?v=20261215-2"></script>
+  <script src="./js/app.js?v=20261215-storefront"></script>
 </body>
 
 </html>
