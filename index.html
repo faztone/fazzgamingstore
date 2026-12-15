@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <base href="/" />
   <script>if (/^\/admin\/?$/.test(location.pathname)) document.documentElement.classList.add('admin-page');</script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Fazz Gaming Store — Jual Beli Akun Game Aman & Terpercaya</title>
   <meta name="description"
     content="Katalog resmi jual beli akun Mobile Legends, Clash of Clans, Free Fire, PUBG Mobile, Genshin Impact, dan Valorant terpercaya." />
@@ -48,6 +48,7 @@
   <link rel="stylesheet" href="./css/style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/storefront.css?v=8" />
+  <link rel="stylesheet" href="./css/mobile-compact.css?v=1" />
 </head>
 
 <body class="bg-[#12161E] text-slate-100 antialiased selection:bg-[#1D6CE0] selection:text-white">
@@ -81,10 +82,14 @@
         </div>
       </a>
       <div class="header-actions">
-        <div class="store-search">
+        <button id="mobileSearchToggle" class="mobile-search-toggle" type="button" aria-label="Buka pencarian" aria-expanded="false" aria-controls="storeSearchBox">
+          <i data-lucide="search"></i>
+        </button>
+        <div id="storeSearchBox" class="store-search">
           <i data-lucide="search" aria-hidden="true"></i>
-          <input id="searchInput" type="search" aria-label="Cari akun atau game" placeholder="Cari akun atau game..." oninput="handleSearch(this.value)" onkeydown="if(event.key==='Enter') scrollToSection('katalogSection')" />
+          <input id="searchInput" type="search" aria-label="Cari akun atau game" placeholder="Cari akun atau game..." oninput="handleSearch(this.value)" onkeydown="handleStoreSearchKey(event)" />
           <button id="clearSearchBtn" onclick="clearSearch()" class="hidden" aria-label="Hapus pencarian"><i data-lucide="x"></i></button>
+          <button id="mobileSearchSubmit" class="mobile-search-submit" type="button" aria-label="Lihat hasil pencarian"><i data-lucide="arrow-right"></i></button>
         </div>
         <button class="header-wishlist" onclick="openWishlistDrawer()" aria-label="Buka wishlist"><i data-lucide="heart"></i><span id="navWishlistCount">0</span></button>
         <button class="header-wishlist" onclick="openOrderHistory()" aria-label="Riwayat order" title="Order Saya"><i data-lucide="history"></i></button>
@@ -232,6 +237,9 @@
         </div>
       </div>
 
+      <button id="mobileFiltersToggle" class="mobile-filters-toggle" type="button" aria-expanded="false" aria-controls="advancedFilters">
+        <i data-lucide="sliders-horizontal"></i><span>Filter harga & spesifikasi</span><span class="mobile-filter-count" hidden></span>
+      </button>
       <form id="advancedFilters" class="advanced-filters" onsubmit="applyAdvancedFilters(event)">
         <label>Harga minimum <input id="filterMinPrice" type="number" min="0" step="1" placeholder="Rp 0" /></label>
         <label>Harga maksimum <input id="filterMaxPrice" type="number" min="0" step="1" placeholder="Tanpa batas" /></label>
@@ -415,19 +423,19 @@
 
   <!-- MOBILE BOTTOM NAVIGATION BAR -->
   <nav
-    class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#161B24]/95 backdrop-blur-md border-t border-white/10 safe-bottom">
+    class="store-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#161B24]/95 backdrop-blur-md border-t border-white/10 safe-bottom" aria-label="Navigasi mobile">
     <div class="grid grid-cols-5 h-14 text-[11px] font-bold">
-      <button onclick="resetAllFilters(); scrollToSection('beranda')"
+      <button data-mobile-nav="home" onclick="resetAllFilters(); scrollToSection('beranda')"
         class="flex flex-col items-center justify-center gap-1 text-white">
         <i data-lucide="home" class="w-4 h-4 text-cyan-400"></i>
         <span>Beranda</span>
       </button>
-      <button onclick="scrollToSection('katalogSection')"
+      <button data-mobile-nav="catalog" onclick="scrollToSection('katalogSection')"
         class="flex flex-col items-center justify-center gap-1 text-slate-300 hover:text-white">
         <i data-lucide="gamepad-2" class="w-4 h-4"></i>
         <span>Katalog</span>
       </button>
-      <button onclick="openWishlistDrawer()"
+      <button data-mobile-nav="wishlist" onclick="openWishlistDrawer()"
         class="relative flex flex-col items-center justify-center gap-1 text-slate-300 hover:text-white">
         <div class="relative">
           <i data-lucide="heart" class="w-4 h-4"></i>
@@ -436,11 +444,11 @@
         </div>
         <span>Wishlist</span>
       </button>
-      <a href="#caraOrderSection" class="flex flex-col items-center justify-center gap-1 text-slate-300">
+      <a data-mobile-nav="how" href="#caraOrderSection" class="flex flex-col items-center justify-center gap-1 text-slate-300">
         <i data-lucide="clipboard-list" class="w-4 h-4"></i>
         <span>Cara Order</span>
       </a>
-      <button onclick="openOrderHistory()" class="flex flex-col items-center justify-center gap-1 text-slate-300"><i data-lucide="history" class="w-4 h-4"></i><span>Order Saya</span></button>
+      <button data-mobile-nav="orders" onclick="openOrderHistory()" class="flex flex-col items-center justify-center gap-1 text-slate-300"><i data-lucide="history" class="w-4 h-4"></i><span>Order Saya</span></button>
     </div>
   </nav>
 
@@ -988,6 +996,7 @@
   <script src="./js/supabase-config.js?v=20261215-2"></script>
   <script src="./js/app.js?v=20261215-customer-tools"></script>
   <script src="./js/customer-tools.js?v=20261215-1"></script>
+  <script src="./js/mobile-compact.js?v=1"></script>
 </body>
 
 </html>

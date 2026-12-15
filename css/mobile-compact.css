@@ -1,0 +1,143 @@
+/* Compact storefront controls are available on small screens only. */
+.mobile-search-toggle, .mobile-search-submit, .mobile-filters-toggle { display: none; }
+
+@media (max-width: 899px) {
+  html:not(.admin-page) .store-bottom-nav { display: block !important; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .store-bottom-nav > div { height: 58px; }
+  .store-bottom-nav [data-mobile-nav] { position: relative; gap: 3px; font-size: 10px; }
+  .store-bottom-nav [data-mobile-nav] > svg,
+  .store-bottom-nav [data-mobile-nav] > div > svg { width: 19px; height: 19px; }
+  .store-bottom-nav .is-active { color: var(--sf-lime) !important; }
+  .store-bottom-nav .is-active::before {
+    content: ""; position: absolute; top: 0; width: 24px; height: 2px;
+    border-radius: 0 0 3px 3px; background: var(--sf-lime);
+  }
+  .store-bottom-nav [data-mobile-nav]:active { background: #ffffff0c; }
+  body > footer { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 767px) {
+  html { scroll-padding-top: 0; }
+  .store-header-inner { min-height: 56px; padding: 7px 12px; gap: 6px; flex-wrap: wrap; }
+  .store-wordmark { flex: 1; min-width: 0; gap: 8px; }
+  .mobile-brand-mark { width: 34px; height: 34px; }
+  .wordmark-title { font-size: 15px; gap: 5px; }
+  .wordmark-title b { font-size: 8px; }
+  .store-status { margin-top: 3px; font-size: 9px; }
+  .header-actions { display: contents; }
+  .header-actions .header-wishlist { display: none; }
+  .mobile-search-toggle, .mobile-search-submit {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; flex: none; color: #e7eaf1;
+    background: var(--sf-panel); border: 1px solid var(--sf-line); border-radius: 9px;
+  }
+  .mobile-search-toggle.has-query, .mobile-search-toggle[aria-expanded="true"] {
+    color: var(--sf-lime); border-color: #687f39;
+  }
+  .mobile-search-toggle svg, .mobile-search-submit svg, .mobile-filters-toggle svg { width: 19px; height: 19px; }
+  .store-header .store-search { display: none; width: 100%; order: 3; padding: 0 5px 0 10px; }
+  .store-header.is-search-open .store-search { display: flex; }
+  .store-search input { height: 40px; font-size: 16px; }
+  .mobile-search-submit { width: 32px; height: 32px; background: #26331b; color: var(--sf-lime); border: 0; }
+  .store-main { padding: 12px 12px calc(20px + env(safe-area-inset-bottom, 0px)); gap: 22px; }
+  .store-main section { scroll-margin-top: 68px; }
+  .hero-section { order: 0; }
+  #gameGridSection { order: 1; }
+  #katalogSection { order: 2; }
+  #featuredSection { order: 3; }
+  #caraOrderSection { order: 4; }
+  .store-main .store-section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .section-heading { gap: 3px; }
+  .section-heading h2 { font-size: 21px; line-height: 1.2; }
+  .section-heading p { font-size: 12px; }
+  .section-eyebrow { font-size: 9px; }
+  .hero-frame { padding: 0; }
+  .hero-frame::before, .hero-frame::after { display: none; }
+  .store-hero, .store-hero[data-slide="1"], .store-hero[data-slide="2"] {
+    min-height: clamp(170px, 48vw, 235px); align-items: flex-end; border-radius: 12px;
+  }
+  .hero-art { inset: 0; height: 100%; }
+  .hero-slide-image { object-position: center; }
+  .hero-shade {
+    background: linear-gradient(90deg, #10151af5 0%, #10151ac9 28%, #10151a30 72%, transparent),
+      linear-gradient(0deg, #10151a75, transparent 65%);
+  }
+  .hero-copy { width: 77%; padding: 12px; }
+  .hero-copy h1 { font-size: clamp(23px, 6.5vw, 34px); line-height: 1.05; margin: 6px 0 0; }
+  .hero-copy p, .hero-caption, .hero-watermark, .hero-image-link { display: none; }
+  .hero-kicker { font-size: 9px; }
+  .hero-actions { margin-top: 9px; }
+  .hero-cta { min-height: 36px; padding: 7px 10px; font-size: 11px; }
+  .hero-controls { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; padding: 3px 0 0; gap: 4px; }
+  .hero-thumbnails { width: auto; gap: 0; }
+  .hero-thumb, .hero-thumb:hover, .hero-thumb.is-active {
+    width: 28px; height: 34px; flex: none; padding: 0; border: 0;
+    justify-content: center; background: transparent; overflow: visible;
+  }
+  .hero-thumb::before { content: ""; width: 7px; height: 7px; border-radius: 10px; background: #505866; }
+  .hero-thumb.is-active::before { width: 18px; background: var(--sf-lime); }
+  .hero-thumb img, .hero-progress { display: none; }
+  .hero-thumb span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hero-arrows { margin-left: auto; gap: 5px; }
+  .hero-arrows button { min-width: 34px; height: 34px; }
+  #gameGridSection > .overflow-x-auto, #gamePostersGrid, #featuredProducts {
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  #gameGridSection > .overflow-x-auto::-webkit-scrollbar,
+  #gamePostersGrid::-webkit-scrollbar, #featuredProducts::-webkit-scrollbar { display: none; }
+  #gameGridSection .cat-tab { white-space: nowrap; font-size: 11px; padding: 7px 9px; }
+  #gamePostersGrid, #featuredProducts { display: flex; gap: 8px; scroll-snap-type: x proximity; padding-bottom: 3px; }
+  #gamePostersGrid > *, #featuredProducts > * { scroll-snap-align: start; }
+  .game-poster-card { flex: 0 0 104px; padding: 6px 6px 8px; }
+  .game-art { padding: 7px; }
+  .game-art img { object-fit: contain; }
+  .game-card-name { font-size: 12px; margin: 5px 1px 2px; }
+  .game-card-meta { font-size: 10px; margin: 0 1px; }
+  .game-card-action { font-size: 10px; margin: 4px 1px 0; }
+  #featuredProducts .featured-list { display: contents; }
+  .featured-lead { flex: 0 0 220px; min-height: 128px; }
+  .featured-content { min-height: 128px; padding: 10px; gap: 4px; }
+  .featured-content strong { font-size: 15px; }
+  .featured-row { flex: 0 0 155px; min-height: 128px; flex-direction: column; align-items: flex-start; gap: 4px; padding: 9px; }
+  .featured-row img { width: 35px; height: 35px; }
+  .featured-row > svg { display: none; }
+  .featured-row-copy strong { font-size: 12px; }
+  #katalogSection > .section-heading + div { padding: 9px; gap: 7px; }
+  #katalogSection > .section-heading + div h2, #katalogSection [title="Ganti Tampilan"] { display: none; }
+  #katalogSection #sortSelect { max-width: 145px; padding: 6px; }
+  .mobile-filters-toggle {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px;
+    padding: 8px 10px; text-align: left; font-size: 12px; font-weight: 700;
+    color: #e7eaf1; background: var(--sf-panel); border: 1px solid var(--sf-line); border-radius: 8px;
+  }
+  .mobile-filters-toggle > span:first-of-type { flex: 1; }
+  .mobile-filters-toggle[aria-expanded="true"] { border-color: #687f39; color: var(--sf-lime); }
+  .mobile-filter-count:not([hidden]) { color: var(--sf-lime); }
+  #advancedFilters { display: none; padding: 10px; }
+  #advancedFilters.is-open { display: flex; }
+  #advancedFilters label { flex-basis: 100%; }
+  #advancedFilters input, #advancedFilters select { width: 100%; font-size: 16px; }
+  #catalogGridContainer { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  #catalogGridContainer .account-card > div:first-child > div:nth-child(2) { padding: 9px; }
+  #catalogGridContainer .account-card > div:first-child > div:nth-child(2) h3 { font-size: 12px; }
+  #catalogGridContainer .account-card > div:first-child > div:nth-child(2) > div { gap: 3px; }
+  #catalogGridContainer .account-card > div:first-child > div:nth-child(2) > div span { font-size: 9px; padding: 2px 4px; }
+  #catalogGridContainer .account-card > div:first-child > div:nth-child(2) > div span:nth-child(n+3) { display: none; }
+  #catalogGridContainer .account-card > div:last-child { flex-wrap: wrap; padding: 7px 9px 9px; gap: 5px; }
+  #catalogGridContainer .account-card > div:last-child .font-black { font-size: 14px; }
+  #catalogGridContainer .account-card > div:last-child button { width: 100%; min-height: 34px; padding: 5px; }
+  #catalogGridContainer .account-card .absolute.top-3 { top: 5px; }
+  #catalogGridContainer .account-card .absolute.left-3 { left: 5px; }
+  #catalogGridContainer .account-card .absolute.right-3 { right: 5px; }
+  #catalogGridContainer .account-card .absolute[class~="bottom-2.5"] { bottom: 4px; left: 4px; right: 4px; font-size: 9px; }
+  #catalogGridContainer .account-card .badge-ready-pulse,
+  #catalogGridContainer .account-card .absolute.top-3 span { padding: 3px 4px; font-size: 8px; }
+  #detailModal { align-items: flex-end; }
+  #detailModal .mobile-bottom-sheet { max-height: 92dvh; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  #liveTickerWrapper { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); max-width: min(280px, calc(100vw - 24px)); }
+}
+
+@media (max-width: 359px) {
+  #catalogGridContainer { grid-template-columns: minmax(0, 1fr); }
+  .wordmark-title { font-size: 13px; }
+}
