@@ -1,0 +1,1372 @@
+/* ==========================================================================
+   FAZZ GAMING STORE — APPLICATION LOGIC (DUAL ENGINE: FIREBASE + LOCAL DEMO)
+   ========================================================================== */
+
+const STORAGE_KEYS = {
+  POSTS: 'fazz_store_posts_v1',
+  SETTINGS: 'fazz_store_settings_v1',
+  WISHLIST: 'fazz_store_wishlist_v1',
+  COMMENTS: 'fazz_store_comments_v1',
+  DEMO_USER: 'fazz_store_demo_user_v1'
+};
+
+// SVG Poster Generator so game posters look sharp offline without broken external image URLs
+function makeGamePosterSvg(title, publisher, c1, c2, badgeText) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${c1}"/>
+        <stop offset="100%" stop-color="${c2}"/>
+      </linearGradient>
+      <linearGradient id="fade" x1="0" y1="0.35" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0b0f17" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#0b0f17" stop-opacity="0.96"/>
+      </linearGradient>
+    </defs>
+    <rect width="360" height="480" fill="url(#bg)"/>
+    <circle cx="290" cy="80" r="130" fill="#ffffff" fill-opacity="0.08"/>
+    <circle cx="60" cy="180" r="95" fill="#000000" fill-opacity="0.18"/>
+    <polygon points="0,330 360,270 360,480 0,480" fill="#090d16" fill-opacity="0.45"/>
+    <rect x="24" y="24" rx="8" width="124" height="30" fill="#000000" fill-opacity="0.45"/>
+    <text x="86" y="44" font-family="sans-serif" font-size="13" font-weight="800" fill="#ffffff" text-anchor="middle" letter-spacing="1">${badgeText}</text>
+    <rect width="360" height="480" fill="url(#fade)"/>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+function makeAccountThumbSvg(game, subtitle, c1, c2) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${c1}"/>
+        <stop offset="100%" stop-color="${c2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="800" height="450" fill="url(#g)"/>
+    <polygon points="520,0 800,0 800,450 380,450" fill="#0b101b" fill-opacity="0.45"/>
+    <rect x="44" y="44" rx="10" width="210" height="36" fill="#1D6CE0"/>
+    <text x="149" y="67" font-family="sans-serif" font-size="16" font-weight="800" fill="#ffffff" text-anchor="middle">FAZZ GAMING STORE</text>
+    <text x="44" y="225" font-family="sans-serif" font-size="44" font-weight="900" fill="#ffffff">${game}</text>
+    <text x="44" y="275" font-family="sans-serif" font-size="24" font-weight="600" fill="#cbd5e1">${subtitle}</text>
+    <text x="44" y="395" font-family="monospace" font-size="18" font-weight="700" fill="#38bdf8">VERIFIED ACCOUNT • FULL GARANSI</text>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+const GAME_CATALOG_META = [
+  { name: 'Mobile Legends', publisher: 'Moonton', platform: 'Mobile Game', c1: '#2563eb', c2: '#7c3aed', tag: 'MOBA' },
+  { name: 'Clash of Clans', publisher: 'Supercell', platform: 'Mobile Game', c1: '#d97706', c2: '#7c2d12', tag: 'STRATEGY' },
+  { name: 'Free Fire', publisher: 'Garena', platform: 'Mobile Game', c1: '#dc2626', c2: '#1e1b4b', tag: 'BATTLE ROYALE' },
+  { name: 'PUBG Mobile', publisher: 'Tencent', platform: 'Mobile Game', c1: '#b45309', c2: '#1e293b', tag: 'FPS / BR' },
+  { name: 'Genshin Impact', publisher: 'HoYoverse', platform: 'PC Game', c1: '#0891b2', c2: '#312e81', tag: 'OPEN WORLD' },
+  { name: 'Valorant', publisher: 'Riot Games', platform: 'PC Game', c1: '#e11d48', c2: '#0f172a', tag: 'TACTICAL FPS' }
+];
+
+const HERO_SLIDES = [
+  {
+    tag: 'STOK AKUN TERVERIFIKASI',
+    title: 'JUAL BELI AKUN GAME <br class="hidden sm:inline" />AMAN & FULL GARANSI',
+    subtitle: 'Data lengkap, anti hackback, proses serah terima cepat langsung via WhatsApp Admin resmi.',
+    ribbon: 'AKUN SULTAN & SPEK DEWA',
+    priceMain: '50RB',
+    priceSub: '-AN'
+  },
+  {
+    tag: 'CLASH OF CLANS & MLBB',
+    title: 'TH 16 MAX & MYTHICAL <br class="hidden sm:inline" />IMMORTAL SIAP MAIN',
+    subtitle: 'Koleksi skin Collector, Legend, KOF, serta base COC dinding & hero rata kanan.',
+    ribbon: 'DISKON STOK MINGGU INI',
+    priceMain: '20%',
+    priceSub: ' OFF'
+  },
+  {
+    tag: 'REKBER & JASA AMANKAN AKUN',
+    title: 'TRANSAKSI CEPAT VIA <br class="hidden sm:inline" />QRIS, BANK & E-WALLET',
+    subtitle: 'Setiap akun dicek keamanannya sebelum diposting. Garansi uang kembali 100%.',
+    ribbon: 'ADMIN FAST RESPON',
+    priceMain: '24',
+    priceSub: ' JAM'
+  }
+];
+
+const DEFAULT_SAMPLE_POSTS = [
+  {
+    id: 'FZZ-101',
+    title: 'MLBB Mythical Immortal 115★ | 428 Skin | Collector Ling, Gusion & Legend Saber',
+    game: 'Mobile Legends',
+    platform: 'Mobile Game',
+    price: 850000,
+    oldPrice: 1100000,
+    status: 'READY',
+    isSultan: true,
+    views: 342,
+    createdAt: Date.now() - 3600 * 1000 * 2,
+    specs: ['Mythical Immortal 115★', '428 Total Skin', '3 Collector + 2 Legend', 'Emblem Max Semua', 'Monsep Take All'],
+    images: [
+      makeAccountThumbSvg('MOBILE LEGENDS', 'Mythical Immortal • 428 Skin • Collector & Legend', '#1d4ed8', '#6d28d9'),
+      makeAccountThumbSvg('SKIN PROFILE', 'Ling Collector • Gusion Collector • KOF Chou', '#0f172a', '#1e40af')
+    ],
+    desc: 'Akun pribadi terawat siap push rank tinggi.\n- Login Moonton sepaket Gmail (bisa ganti email langsung)\n- Total 428 Skin: Collector Ling, Gusion, Benedetta, Legend Saber & Gord, KOF Chou & Karina\n- Winrate keseluruhan 64.8% (Hero Assassin & Jungler GG)\n- Aman 100% anti nabrak, bergaransi penuh dari Fazz Gaming Store.'
+  },
+  {
+    id: 'FZZ-102',
+    title: 'Clash of Clans TH 16 Rata Kanan | Hero 95/95/70/45 | 12 Scenery & Skin Lengkap',
+    game: 'Clash of Clans',
+    platform: 'Mobile Game',
+    price: 650000,
+    oldPrice: 800000,
+    status: 'READY',
+    isSultan: true,
+    views: 289,
+    createdAt: Date.now() - 3600 * 1000 * 6,
+    specs: ['Town Hall 16 Max', 'Hero Full Max', '12 Scenery Latar', '6 Tukang Aktif', 'Supercell ID'],
+    images: [
+      makeAccountThumbSvg('CLASH OF CLANS', 'TH 16 Max Defense • Hero 95/95/70/45', '#b45309', '#78350f'),
+      makeAccountThumbSvg('HERO & SCENERY', '12 Latar Scenery + Skin Hero Set Lengkap', '#1e293b', '#92400e')
+    ],
+    desc: 'Spesifikasi Clash of Clans siap war liga:\n- Town Hall 16 defense & dinding rata max\n- Barbarian King 95, Archer Queen 95, Grand Warden 70, Royal Champion 45\n- Equipment Epic Gauntlet, Frozen Arrow, Fireball sudah level tinggi\n- Login Supercell ID bisa langsung ubah ke email pembeli.'
+  },
+  {
+    id: 'FZZ-103',
+    title: 'Free Fire Old Sultan | SG2 Rapper Underworld, AK Draco Lv.7 & Bundle Season Lama',
+    game: 'Free Fire',
+    platform: 'Mobile Game',
+    price: 320000,
+    oldPrice: 420000,
+    status: 'READY',
+    isSultan: false,
+    views: 215,
+    createdAt: Date.now() - 3600 * 1000 * 14,
+    specs: ['SG2 Rapper Underworld', 'Evo Gun AK Draco Max', 'Vault 450+ Set', 'Login Google Kosong'],
+    images: [
+      makeAccountThumbSvg('FREE FIRE', 'SG2 Rapper Underworld • AK Draco Lv.7', '#b91c1c', '#1e1b4b')
+    ],
+    desc: 'Akun Free Fire spek turnamen & koleksi old:\n- Shotgun M1887 Rapper Underworld & Tropical Parrot\n- Evo Gun AK Blue Flame Draco Lv.7 & Scar Megalodon Lv.6\n- Login Google aman 100%, data bersih siap pindah tangan.'
+  },
+  {
+    id: 'FZZ-104',
+    title: 'PUBG Mobile Conqueror S19 | M416 Glacier Lv.5 On-Hit + X-Suit Blood Raven',
+    game: 'PUBG Mobile',
+    platform: 'Mobile Game',
+    price: 950000,
+    oldPrice: 1250000,
+    status: 'READY',
+    isSultan: true,
+    views: 410,
+    createdAt: Date.now() - 3600 * 1000 * 24,
+    specs: ['M416 Glacier Lv.5', 'X-Suit Blood Raven', 'Title Conqueror', 'Single Login Twitter'],
+    images: [
+      makeAccountThumbSvg('PUBG MOBILE', 'M416 Glacier Lv.5 • X-Suit Blood Raven', '#92400e', '#0f172a')
+    ],
+    desc: 'Akun PUBG Mobile sultan koleksi mewah:\n- M416 Glacier Level 5 (Elimination Broadcast + On-Hit Effect)\n- Arcane Jester X-Suit & Blood Raven X-Suit\n- Mobil Dacia & Coupe RB skin kolaborasi\n- Single login, link kosong semua siap amankan.'
+  },
+  {
+    id: 'FZZ-105',
+    title: 'Genshin Impact AR 60 Asia | Neuvillette C1+Sign, Furina C2, Arlecchino+Sign',
+    game: 'Genshin Impact',
+    platform: 'PC Game',
+    price: 750000,
+    oldPrice: 900000,
+    status: 'READY',
+    isSultan: true,
+    views: 198,
+    createdAt: Date.now() - 3600 * 1000 * 36,
+    specs: ['Server Asia AR 60', 'Furina C2 + Neuvillette C1', '26 Karakter B5', 'Spiral Abyss 36★'],
+    images: [
+      makeAccountThumbSvg('GENSHIN IMPACT', 'AR 60 Asia • Furina C2 • Neuvillette C1+Sign', '#0e7490', '#312e81')
+    ],
+    desc: 'Akun Genshin Impact end-game siap libas Spiral Abyss & Imaginarium Theater:\n- Server Asia, Adventure Rank 60\n- Karakter B5: Furina C2, Neuvillette C1 + Tome, Arlecchino + Crimson Moon, Nahida, Kazuha, Raiden Shogun\n- Email bisa langsung diganti ke email pembeli tanpa kendala.'
+  },
+  {
+    id: 'FZZ-106',
+    title: 'Valorant Ascendant 2 AP | Kuronami Vandal, Champions 2023, RGX Butterfly',
+    game: 'Valorant',
+    platform: 'PC Game',
+    price: 580000,
+    oldPrice: 700000,
+    status: 'SOLD',
+    isSultan: false,
+    views: 312,
+    createdAt: Date.now() - 3600 * 1000 * 48,
+    specs: ['Rank Ascendant 2', 'Kuronami Vandal', 'Champions 2023', 'Email Verified Pertama'],
+    images: [
+      makeAccountThumbSvg('VALORANT', 'Ascendant 2 • Kuronami & Champions Bundle', '#be123c', '#0f172a')
+    ],
+    desc: 'Akun Valorant region Indonesia / Asia Pacific:\n- Rank Ascendant 2 MMR bagus\n- Skin Premium: Kuronami Vandal, Prelude to Chaos Vandal, Champions 2023 Vandal, RGX 11z Pro Butterfly Knife\n- Status: TERJUAL ke buyer Jakarta.'
+  }
+];
+
+// Global State
+let state = {
+  posts: [],
+  settings: {
+    whatsapp: '6281234567890',
+    storeName: 'FAZZ GAMING',
+    statusText: 'Buka • Fast Respon 24 Jam'
+  },
+  wishlist: [],
+  comments: {},
+  filters: {
+    platformTab: 'ALL',
+    game: 'ALL',
+    status: 'ALL',
+    search: '',
+    sort: 'newest'
+  },
+  viewMode: 'grid', // 'grid' | 'blogger'
+  heroSlideIndex: 0,
+  activeDetailId: null,
+  uploadedImagesBuffer: [],
+  isFirebaseLive: false,
+  currentUser: null
+};
+
+let fbAuth = null;
+let fbDb = null;
+
+// Initialize App
+document.addEventListener('DOMContentLoaded', () => {
+  loadLocalState();
+  initFirebaseIfConfigured();
+  renderGamePosters();
+  renderAllCatalogViews();
+  updateWishlistBadges();
+  startHeroAutoSlide();
+  if (window.lucide) lucide.createIcons();
+});
+
+function loadLocalState() {
+  try {
+    const savedPosts = localStorage.getItem(STORAGE_KEYS.POSTS);
+    state.posts = savedPosts ? JSON.parse(savedPosts) : [...DEFAULT_SAMPLE_POSTS];
+    if (!savedPosts) {
+      localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(state.posts));
+    }
+
+    const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+    if (savedSettings) {
+      state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+    }
+
+    const savedWishlist = localStorage.getItem(STORAGE_KEYS.WISHLIST);
+    state.wishlist = savedWishlist ? JSON.parse(savedWishlist) : [];
+
+    const savedComments = localStorage.getItem(STORAGE_KEYS.COMMENTS);
+    state.comments = savedComments ? JSON.parse(savedComments) : {
+      'FZZ-101': [
+        { author: 'Rizky_ML', text: 'Min, untuk bind moonton-nya dikasih sekalian email pertamanya?', time: '1 jam lalu' }
+      ]
+    };
+
+    const savedDemoUser = localStorage.getItem(STORAGE_KEYS.DEMO_USER);
+    if (savedDemoUser) {
+      state.currentUser = JSON.parse(savedDemoUser);
+    }
+  } catch (err) {
+    console.error('Error loading local state:', err);
+    state.posts = [...DEFAULT_SAMPLE_POSTS];
+  }
+  applyStoreSettingsToUI();
+  updateAdminNavUI();
+}
+
+function initFirebaseIfConfigured() {
+  const cfg = window.FAZZ_FIREBASE_CONFIG;
+  const isConfigured =
+    cfg &&
+    cfg.apiKey &&
+    !cfg.apiKey.includes('PASTE_') &&
+    cfg.projectId &&
+    window.firebase;
+
+  const modeBadge = document.getElementById('engineModeBadge');
+  const demoBox = document.getElementById('demoQuickLoginBox');
+
+  if (!isConfigured) {
+    state.isFirebaseLive = false;
+    if (modeBadge) {
+      modeBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Local Demo Mode</span>';
+    }
+    return;
+  }
+
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(cfg);
+    }
+    fbAuth = firebase.auth();
+    fbDb = firebase.firestore();
+    state.isFirebaseLive = true;
+
+    if (modeBadge) {
+      modeBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5';
+      modeBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Firebase Cloud Live</span>';
+    }
+    if (demoBox) demoBox.classList.add('hidden');
+
+    fbAuth.onAuthStateChanged((user) => {
+      state.currentUser = user ? { email: user.email, uid: user.uid } : null;
+      updateAdminNavUI();
+    });
+
+    // Listen to Firestore posts in real-time
+    fbDb.collection('accounts').orderBy('createdAt', 'desc').onSnapshot((snap) => {
+      if (!snap.empty) {
+        state.posts = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        renderAllCatalogViews();
+        if (!document.getElementById('adminModal').classList.contains('hidden')) {
+          renderAdminPostsList();
+        }
+      }
+    });
+
+    // Listen to store settings
+    fbDb.collection('settings').doc('store').onSnapshot((doc) => {
+      if (doc.exists) {
+        state.settings = { ...state.settings, ...doc.data() };
+        applyStoreSettingsToUI();
+      }
+    });
+  } catch (e) {
+    console.warn('Firebase fallback to Local Demo Mode:', e);
+    state.isFirebaseLive = false;
+  }
+}
+
+function applyStoreSettingsToUI() {
+  const nameEl = document.getElementById('storeBrandName');
+  const statusEl = document.getElementById('storeStatusBadge');
+  if (nameEl) nameEl.textContent = state.settings.storeName || 'FAZZ GAMING';
+  if (statusEl) {
+    statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span><span>${escapeHtml(state.settings.statusText)}</span>`;
+  }
+}
+
+// ==========================================================================
+// HERO SLIDER LOGIC
+// ==========================================================================
+let heroTimer = null;
+
+function startHeroAutoSlide() {
+  if (heroTimer) clearInterval(heroTimer);
+  heroTimer = setInterval(() => {
+    nextHeroSlide();
+  }, 6000);
+}
+
+function goToHeroSlide(index) {
+  state.heroSlideIndex = (index + HERO_SLIDES.length) % HERO_SLIDES.length;
+  const slide = HERO_SLIDES[state.heroSlideIndex];
+
+  document.getElementById('heroSlideTag').textContent = slide.tag;
+  document.getElementById('heroSlideTitle').innerHTML = slide.title;
+  document.getElementById('heroSlideSubtitle').textContent = slide.subtitle;
+  document.getElementById('heroRibbonLabel').textContent = slide.ribbon;
+  document.getElementById('heroPriceHighlight').innerHTML = `${slide.priceMain}<span class="text-xl sm:text-2xl text-cyan-400">${slide.priceSub}</span>`;
+
+  const dots = document.getElementById('heroDots').children;
+  for (let i = 0; i < dots.length; i++) {
+    dots[i].className = i === state.heroSlideIndex
+      ? 'w-6 h-1.5 rounded-full bg-white transition-all'
+      : 'w-2 h-1.5 rounded-full bg-white/30 hover:bg-white/60 transition-all';
+  }
+}
+
+function nextHeroSlide() {
+  goToHeroSlide(state.heroSlideIndex + 1);
+}
+
+function prevHeroSlide() {
+  goToHeroSlide(state.heroSlideIndex - 1);
+}
+
+// ==========================================================================
+// 6 GAME POSTERS GRID & FILTERS
+// ==========================================================================
+function renderGamePosters() {
+  const container = document.getElementById('gamePostersGrid');
+  if (!container) return;
+
+  container.innerHTML = GAME_CATALOG_META.map((g) => {
+    const isActive = state.filters.game === g.name;
+    const posterUrl = makeGamePosterSvg(g.name, g.publisher, g.c1, g.c2, g.tag);
+    return `
+      <button
+        onclick="toggleGamePosterFilter('${g.name}')"
+        class="game-poster-card group text-left aspect-[3/4] bg-[#1C212C] ${isActive ? 'active-poster' : ''}"
+      >
+        <img src="${posterUrl}" alt="${g.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <div class="absolute inset-0 flex flex-col justify-between p-3.5">
+          <div class="flex justify-end">
+            ${isActive ? '<span class="px-2 py-0.5 rounded bg-cyan-500 text-[#0b1120] text-[10px] font-black uppercase">AKTIF</span>' : ''}
+          </div>
+          <div class="space-y-0.5">
+            <h3 class="font-extrabold text-sm sm:text-base text-white leading-tight drop-shadow">${g.name}</h3>
+            <p class="text-[11px] font-medium text-slate-300">${g.publisher}</p>
+          </div>
+        </div>
+      </button>
+    `;
+  }).join('');
+}
+
+function toggleGamePosterFilter(gameName) {
+  state.filters.game = state.filters.game === gameName ? 'ALL' : gameName;
+  renderGamePosters();
+  renderAllCatalogViews();
+  scrollToSection('katalogSection');
+}
+
+function setPlatformTab(tabName) {
+  state.filters.platformTab = tabName;
+  document.querySelectorAll('.cat-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+  renderAllCatalogViews();
+}
+
+function setStatusFilter(status) {
+  state.filters.status = status;
+  document.querySelectorAll('.status-filter-btn').forEach((btn) => {
+    const active = btn.dataset.status === status;
+    btn.className = active
+      ? 'status-filter-btn px-2.5 py-1 rounded-md bg-[#1D6CE0] text-white transition-colors'
+      : 'status-filter-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition-colors';
+  });
+  renderAllCatalogViews();
+}
+
+function handleSearch(val) {
+  state.filters.search = val.trim().toLowerCase();
+  const clearBtn = document.getElementById('clearSearchBtn');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !state.filters.search);
+  renderAllCatalogViews();
+}
+
+function clearSearch() {
+  const input = document.getElementById('searchInput');
+  if (input) input.value = '';
+  handleSearch('');
+}
+
+function handleSort(val) {
+  state.filters.sort = val;
+  renderAllCatalogViews();
+}
+
+function resetAllFilters() {
+  state.filters = {
+    platformTab: 'ALL',
+    game: 'ALL',
+    status: 'ALL',
+    search: '',
+    sort: 'newest'
+  };
+  const input = document.getElementById('searchInput');
+  if (input) input.value = '';
+  const clearBtn = document.getElementById('clearSearchBtn');
+  if (clearBtn) clearBtn.classList.add('hidden');
+
+  document.querySelectorAll('.cat-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'ALL'));
+  setStatusFilter('ALL');
+  renderGamePosters();
+  renderAllCatalogViews();
+}
+
+function setViewMode(mode) {
+  state.viewMode = mode;
+  const gridBtn = document.getElementById('viewGridBtn');
+  const blogBtn = document.getElementById('viewBloggerBtn');
+  const gridContainer = document.getElementById('catalogGridContainer');
+  const blogContainer = document.getElementById('catalogBloggerContainer');
+
+  if (mode === 'grid') {
+    gridBtn.className = 'px-2.5 py-1 rounded-md bg-[#1D6CE0] text-white text-xs font-bold flex items-center gap-1.5 transition-colors';
+    blogBtn.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white text-xs font-bold flex items-center gap-1.5 transition-colors';
+    gridContainer.classList.remove('hidden');
+    blogContainer.classList.add('hidden');
+    blogContainer.classList.remove('grid');
+  } else {
+    blogBtn.className = 'px-2.5 py-1 rounded-md bg-[#1D6CE0] text-white text-xs font-bold flex items-center gap-1.5 transition-colors';
+    gridBtn.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white text-xs font-bold flex items-center gap-1.5 transition-colors';
+    gridContainer.classList.add('hidden');
+    blogContainer.classList.remove('hidden');
+    blogContainer.classList.add('grid');
+  }
+  renderAllCatalogViews();
+}
+
+function getFilteredPosts() {
+  let list = [...state.posts];
+
+  if (state.filters.platformTab === 'Mobile Game' || state.filters.platformTab === 'PC Game') {
+    list = list.filter((p) => p.platform === state.filters.platformTab);
+  } else if (state.filters.platformTab === 'SULTAN') {
+    list = list.filter((p) => p.isSultan);
+  } else if (state.filters.platformTab === 'READY') {
+    list = list.filter((p) => p.status === 'READY');
+  }
+
+  if (state.filters.game !== 'ALL') {
+    list = list.filter((p) => p.game === state.filters.game);
+  }
+
+  if (state.filters.status !== 'ALL') {
+    list = list.filter((p) => p.status === state.filters.status);
+  }
+
+  if (state.filters.search) {
+    const q = state.filters.search;
+    list = list.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.game.toLowerCase().includes(q) ||
+        p.desc.toLowerCase().includes(q) ||
+        (p.specs && p.specs.some((s) => s.toLowerCase().includes(q)))
+    );
+  }
+
+  if (state.filters.sort === 'price-asc') {
+    list.sort((a, b) => a.price - b.price);
+  } else if (state.filters.sort === 'price-desc') {
+    list.sort((a, b) => b.price - a.price);
+  } else if (state.filters.sort === 'popular') {
+    list.sort((a, b) => (b.views || 0) - (a.views || 0));
+  } else {
+    list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }
+
+  return list;
+}
+
+// ==========================================================================
+// RENDER CATALOG (GRID + BLOGGER FEED + SIDEBAR)
+// ==========================================================================
+function renderAllCatalogViews() {
+  const filtered = getFilteredPosts();
+  const countBadge = document.getElementById('postCountBadge');
+  const filterChip = document.getElementById('activeFilterChip');
+  const filterLabel = document.getElementById('activeFilterLabel');
+  const emptyBox = document.getElementById('emptyStateBox');
+
+  if (countBadge) countBadge.textContent = `${filtered.length} Akun`;
+
+  if (filterChip && filterLabel) {
+    if (state.filters.game !== 'ALL') {
+      filterChip.classList.remove('hidden');
+      filterChip.classList.add('inline-flex');
+      filterLabel.textContent = state.filters.game;
+    } else {
+      filterChip.classList.add('hidden');
+      filterChip.classList.remove('inline-flex');
+    }
+  }
+
+  if (filtered.length === 0) {
+    emptyBox.classList.remove('hidden');
+    document.getElementById('catalogGridContainer').innerHTML = '';
+    document.getElementById('bloggerPostsList').innerHTML = '';
+  } else {
+    emptyBox.classList.add('hidden');
+    renderGridCards(filtered);
+    renderBloggerPosts(filtered);
+  }
+
+  renderBloggerSidebar();
+  if (window.lucide) lucide.createIcons();
+}
+
+function renderGridCards(posts) {
+  const container = document.getElementById('catalogGridContainer');
+  if (!container) return;
+
+  container.innerHTML = posts.map((post) => {
+    const isReady = post.status === 'READY';
+    const isSaved = state.wishlist.includes(post.id);
+    const thumb = (post.images && post.images[0]) || makeAccountThumbSvg(post.game, post.title, '#1e3a8a', '#0f172a');
+
+    return `
+      <article class="account-card rounded-2xl overflow-hidden flex flex-col justify-between group">
+        <div>
+          <!-- Image Header -->
+          <div onclick="openDetailModal('${post.id}')" class="relative aspect-video bg-[#141821] overflow-hidden cursor-pointer">
+            <img src="${thumb}" alt="${escapeHtml(post.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${!isReady ? 'opacity-55 grayscale-[40%]' : ''}" />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#222731] via-transparent to-black/30"></div>
+
+            <!-- Status Badge -->
+            <div class="absolute top-3 left-3 flex items-center gap-1.5">
+              ${
+                isReady
+                  ? '<span class="badge-ready-pulse px-2.5 py-1 rounded-md bg-emerald-500 text-[#052e16] text-[10px] font-black uppercase tracking-wider">READY</span>'
+                  : '<span class="px-2.5 py-1 rounded-md bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider">TERJUAL</span>'
+              }
+              ${post.isSultan ? '<span class="px-2 py-1 rounded-md bg-amber-400 text-[#1c1917] text-[10px] font-black uppercase">SULTAN</span>' : ''}
+            </div>
+
+            <!-- Wishlist Heart -->
+            <button
+              onclick="event.stopPropagation(); toggleWishlist('${post.id}')"
+              aria-label="Simpan Wishlist"
+              class="absolute top-3 right-3 w-8 h-8 rounded-lg bg-black/50 hover:bg-black/80 backdrop-blur-sm flex items-center justify-center transition-colors ${isSaved ? 'text-rose-500' : 'text-white'}"
+            >
+              <i data-lucide="heart" class="w-4 h-4 ${isSaved ? 'fill-rose-500' : ''}"></i>
+            </button>
+
+            <!-- Game Tag -->
+            <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px]">
+              <span class="font-bold text-cyan-300 bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded">${escapeHtml(post.game)}</span>
+              <span class="font-mono text-slate-300 bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded">${escapeHtml(post.id)}</span>
+            </div>
+          </div>
+
+          <!-- Body -->
+          <div onclick="openDetailModal('${post.id}')" class="p-4 space-y-2.5 cursor-pointer">
+            <h3 class="font-bold text-sm text-white leading-snug line-clamp-2 group-hover:text-cyan-300 transition-colors">
+              ${escapeHtml(post.title)}
+            </h3>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${(post.specs || []).slice(0, 3).map((s) => `
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#161B24] text-slate-300 border border-white/5">${escapeHtml(s)}</span>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Price & Action -->
+        <div class="px-4 pb-4 pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
+          <div>
+            ${post.oldPrice && post.oldPrice > post.price ? `<div class="text-[10px] text-slate-500 line-through">${formatRupiah(post.oldPrice)}</div>` : ''}
+            <div class="text-base font-black text-cyan-400">${formatRupiah(post.price)}</div>
+          </div>
+          <button
+            onclick="openDetailModal('${post.id}')"
+            class="bg-[#1D6CE0] hover:bg-[#1759BD] text-white text-xs font-bold px-3.5 py-2 rounded-lg transition-colors"
+          >
+            Detail
+          </button>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function renderBloggerPosts(posts) {
+  const container = document.getElementById('bloggerPostsList');
+  if (!container) return;
+
+  container.innerHTML = posts.map((post) => {
+    const isReady = post.status === 'READY';
+    const thumb = (post.images && post.images[0]) || makeAccountThumbSvg(post.game, post.title, '#1e3a8a', '#0f172a');
+    const commentCount = (state.comments[post.id] || []).length;
+
+    return `
+      <article class="account-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:gap-5">
+        <div onclick="openDetailModal('${post.id}')" class="sm:w-64 aspect-video sm:aspect-[4/3] rounded-xl overflow-hidden bg-[#141821] relative shrink-0 cursor-pointer">
+          <img src="${thumb}" alt="${escapeHtml(post.title)}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+          <div class="absolute top-2.5 left-2.5">
+            ${
+              isReady
+                ? '<span class="px-2 py-0.5 rounded bg-emerald-500 text-[#052e16] text-[10px] font-black uppercase">READY</span>'
+                : '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black uppercase">TERJUAL</span>'
+            }
+          </div>
+        </div>
+
+        <div class="flex-1 flex flex-col justify-between space-y-3">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+              <span class="font-bold text-blue-400 uppercase">${escapeHtml(post.game)}</span>
+              <span>•</span>
+              <span>${formatRelativeDate(post.createdAt)}</span>
+              <span>•</span>
+              <span>${post.views || 0}x dilihat</span>
+              <span>•</span>
+              <span>${commentCount} komentar</span>
+            </div>
+
+            <h3 onclick="openDetailModal('${post.id}')" class="text-base sm:text-lg font-extrabold text-white hover:text-cyan-300 transition-colors cursor-pointer leading-snug">
+              ${escapeHtml(post.title)}
+            </h3>
+
+            <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed">
+              ${escapeHtml(post.desc)}
+            </p>
+
+            <div class="flex flex-wrap gap-1.5 pt-0.5">
+              ${(post.specs || []).map((s) => `
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#161B24] text-slate-300 border border-white/5">${escapeHtml(s)}</span>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] uppercase text-slate-400 font-bold block">Harga Stok</span>
+              <span class="text-lg font-black text-cyan-400">${formatRupiah(post.price)}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openDetailModal('${post.id}')" class="bg-[#1D6CE0] hover:bg-[#1759BD] text-white text-xs font-bold px-4 py-2 rounded-lg">
+                Baca Selengkapnya
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function renderBloggerSidebar() {
+  const readyCount = state.posts.filter((p) => p.status === 'READY').length;
+  const soldCount = state.posts.filter((p) => p.status === 'SOLD').length;
+
+  const rEl = document.getElementById('sidebarReadyCount');
+  const sEl = document.getElementById('sidebarSoldCount');
+  if (rEl) rEl.textContent = readyCount;
+  if (sEl) sEl.textContent = soldCount;
+
+  const labelsContainer = document.getElementById('sidebarGameLabels');
+  if (labelsContainer) {
+    labelsContainer.innerHTML = GAME_CATALOG_META.map((g) => {
+      const count = state.posts.filter((p) => p.game === g.name).length;
+      const active = state.filters.game === g.name;
+      return `
+        <button
+          onclick="toggleGamePosterFilter('${g.name}')"
+          class="text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${
+            active
+              ? 'bg-[#1D6CE0] text-white border-blue-400'
+              : 'bg-[#161B24] text-slate-300 border-white/10 hover:border-cyan-400/50'
+          }"
+        >
+          ${g.name} <span class="text-[10px] opacity-75">(${count})</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  const popularContainer = document.getElementById('sidebarPopularPosts');
+  if (popularContainer) {
+    const top3 = [...state.posts].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 3);
+    popularContainer.innerHTML = top3.map((p) => `
+      <div onclick="openDetailModal('${p.id}')" class="flex items-center gap-3 p-2 rounded-lg bg-[#161B24]/70 hover:bg-[#161B24] cursor-pointer transition-colors">
+        <img src="${(p.images && p.images[0]) || ''}" alt="" class="w-14 h-11 rounded-md object-cover shrink-0" />
+        <div class="min-w-0">
+          <h4 class="text-xs font-bold text-white truncate">${escapeHtml(p.title)}</h4>
+          <div class="text-[11px] font-extrabold text-cyan-400 mt-0.5">${formatRupiah(p.price)}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+// ==========================================================================
+// ACCOUNT DETAIL MODAL & COMMENTS
+// ==========================================================================
+function openDetailModal(postId) {
+  const post = state.posts.find((p) => p.id === postId);
+  if (!post) return;
+
+  state.activeDetailId = postId;
+  post.views = (post.views || 0) + 1;
+  persistLocalPosts();
+
+  const isReady = post.status === 'READY';
+  const images = post.images && post.images.length
+    ? post.images
+    : [makeAccountThumbSvg(post.game, post.title, '#1e3a8a', '#0f172a')];
+
+  document.getElementById('detailGameBadge').textContent = post.game;
+  document.getElementById('detailCodeBadge').textContent = `#${post.id}`;
+  document.getElementById('detailDate').textContent = formatRelativeDate(post.createdAt);
+  document.getElementById('detailViews').textContent = `${post.views}x dilihat`;
+  document.getElementById('detailTitle').textContent = post.title;
+  document.getElementById('detailPrice').textContent = formatRupiah(post.price);
+  document.getElementById('detailMobilePrice').textContent = formatRupiah(post.price);
+
+  const oldPriceEl = document.getElementById('detailOldPrice');
+  if (post.oldPrice && post.oldPrice > post.price) {
+    oldPriceEl.textContent = formatRupiah(post.oldPrice);
+    oldPriceEl.classList.remove('hidden');
+  } else {
+    oldPriceEl.classList.add('hidden');
+  }
+
+  document.getElementById('detailStatusOverlay').innerHTML = isReady
+    ? '<span class="px-3 py-1 rounded-lg bg-emerald-500 text-[#052e16] text-xs font-black uppercase shadow">STOK READY</span>'
+    : '<span class="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-black uppercase shadow">SUDAH TERJUAL</span>';
+
+  document.getElementById('detailMainImg').src = images[0];
+  document.getElementById('detailThumbs').innerHTML = images.map((src, idx) => `
+    <button onclick="document.getElementById('detailMainImg').src='${src}'" class="aspect-video rounded-lg overflow-hidden border-2 ${idx === 0 ? 'border-cyan-400' : 'border-white/10'} hover:border-cyan-400">
+      <img src="${src}" alt="Thumb ${idx + 1}" class="w-full h-full object-cover" />
+    </button>
+  `).join('');
+
+  document.getElementById('detailSpecsList').innerHTML = (post.specs || []).map((s) => `
+    <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#222731] text-cyan-200 border border-white/10">${escapeHtml(s)}</span>
+  `).join('');
+
+  document.getElementById('detailDesc').textContent = post.desc;
+
+  // Build WhatsApp Order URL
+  const waMsg = encodeURIComponent(
+    `Halo Admin *${state.settings.storeName}*! Saya tertarik order akun berikut:\n\n` +
+    `• *Kode Akun:* ${post.id}\n` +
+    `• *Game:* ${post.game}\n` +
+    `• *Judul:* ${post.title}\n` +
+    `• *Harga:* ${formatRupiah(post.price)}\n\n` +
+    `Apakah stok ini masih tersedia?`
+  );
+  const waUrl = `https://wa.me/${state.settings.whatsapp.replace(/[^0-9]/g, '')}?text=${waMsg}`;
+  document.getElementById('detailWaBtnDesktop').href = waUrl;
+  document.getElementById('detailWaBtnMobile').href = waUrl;
+
+  renderDetailComments(postId);
+
+  document.getElementById('detailModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeDetailModal() {
+  document.getElementById('detailModal').classList.add('hidden');
+  document.body.style.overflow = '';
+  state.activeDetailId = null;
+  renderAllCatalogViews();
+}
+
+function renderDetailComments(postId) {
+  const list = state.comments[postId] || [];
+  document.getElementById('detailCommentCount').textContent = list.length;
+  const container = document.getElementById('detailCommentsList');
+
+  if (list.length === 0) {
+    container.innerHTML = '<p class="text-xs text-slate-500 italic">Belum ada komentar. Jadilah yang pertama bertanya tentang akun ini!</p>';
+    return;
+  }
+
+  container.innerHTML = list.map((c) => `
+    <div class="bg-[#1C212C] border border-white/5 rounded-lg p-3 space-y-1">
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="font-bold text-cyan-300">${escapeHtml(c.author)}</span>
+        <span class="text-slate-500">${escapeHtml(c.time)}</span>
+      </div>
+      <p class="text-xs text-slate-200">${escapeHtml(c.text)}</p>
+    </div>
+  `).join('');
+}
+
+function submitPostComment(e) {
+  e.preventDefault();
+  if (!state.activeDetailId) return;
+
+  const author = document.getElementById('commentAuthorInput').value.trim();
+  const text = document.getElementById('commentTextInput').value.trim();
+  if (!author || !text) return;
+
+  if (!state.comments[state.activeDetailId]) {
+    state.comments[state.activeDetailId] = [];
+  }
+  state.comments[state.activeDetailId].push({
+    author,
+    text,
+    time: 'Baru saja'
+  });
+
+  localStorage.setItem(STORAGE_KEYS.COMMENTS, JSON.stringify(state.comments));
+  document.getElementById('commentTextInput').value = '';
+  renderDetailComments(state.activeDetailId);
+  showToast('Komentar berhasil dikirim!');
+}
+
+function copyPostLink() {
+  const post = state.posts.find((p) => p.id === state.activeDetailId);
+  if (!post) return;
+  const text = `${post.title} (${post.game}) - ${formatRupiah(post.price)} | Cek di Fazz Gaming Store`;
+  navigator.clipboard?.writeText(text);
+  showToast('Info akun berhasil disalin!');
+}
+
+// ==========================================================================
+// WISHLIST DRAWER
+// ==========================================================================
+function toggleWishlist(postId) {
+  const idx = state.wishlist.indexOf(postId);
+  if (idx >= 0) {
+    state.wishlist.splice(idx, 1);
+    showToast('Dihapus dari Wishlist');
+  } else {
+    state.wishlist.push(postId);
+    showToast('Disimpan ke Wishlist!');
+  }
+  localStorage.setItem(STORAGE_KEYS.WISHLIST, JSON.stringify(state.wishlist));
+  updateWishlistBadges();
+  renderAllCatalogViews();
+}
+
+function toggleDetailWishlist() {
+  if (state.activeDetailId) {
+    toggleWishlist(state.activeDetailId);
+  }
+}
+
+function updateWishlistBadges() {
+  const count = state.wishlist.length;
+  const navBadge = document.getElementById('navWishlistCount');
+  const mobBadge = document.getElementById('mobileWishlistBadge');
+  if (navBadge) navBadge.textContent = count;
+  if (mobBadge) {
+    mobBadge.textContent = count;
+    mobBadge.classList.toggle('hidden', count === 0);
+  }
+}
+
+function openWishlistDrawer() {
+  const container = document.getElementById('wishlistItemsContainer');
+  const savedPosts = state.posts.filter((p) => state.wishlist.includes(p.id));
+
+  if (savedPosts.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-12 space-y-2">
+        <p class="text-sm font-bold text-slate-300">Wishlist Masih Kosong</p>
+        <p class="text-xs text-slate-500">Klik ikon hati pada kartu akun untuk menyimpannya di sini.</p>
+      </div>
+    `;
+  } else {
+    container.innerHTML = savedPosts.map((p) => `
+      <div class="bg-[#222731] border border-white/10 rounded-xl p-3 flex items-center gap-3">
+        <img src="${(p.images && p.images[0]) || ''}" alt="" class="w-16 h-12 rounded-lg object-cover shrink-0" />
+        <div class="flex-1 min-w-0">
+          <h4 onclick="closeWishlistDrawer(); openDetailModal('${p.id}')" class="text-xs font-bold text-white truncate cursor-pointer hover:text-cyan-300">${escapeHtml(p.title)}</h4>
+          <div class="text-xs font-black text-cyan-400 mt-0.5">${formatRupiah(p.price)}</div>
+        </div>
+        <button onclick="toggleWishlist('${p.id}'); openWishlistDrawer();" class="text-slate-400 hover:text-rose-400 p-1.5" title="Hapus">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('wishlistDrawer').classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeWishlistDrawer() {
+  document.getElementById('wishlistDrawer').classList.add('hidden');
+}
+
+// ==========================================================================
+// ADMIN AUTHENTICATION & DASHBOARD CRUD
+// ==========================================================================
+function updateAdminNavUI() {
+  const btnText = document.getElementById('adminActionBtnText');
+  const mobLabel = document.getElementById('mobileAdminLabel');
+  const emailLabel = document.getElementById('adminUserEmailLabel');
+
+  if (state.currentUser) {
+    if (btnText) btnText.textContent = 'DASHBOARD ADMIN';
+    if (mobLabel) mobLabel.textContent = 'Dashboard';
+    if (emailLabel) emailLabel.textContent = state.currentUser.email || 'admin@fazzgaming.com';
+  } else {
+    if (btnText) btnText.textContent = 'ADMIN LOGIN';
+    if (mobLabel) mobLabel.textContent = 'Admin';
+  }
+}
+
+function handleAdminNavClick() {
+  if (state.currentUser) {
+    openAdminModal();
+  } else {
+    openLoginModal();
+  }
+}
+
+function openLoginModal() {
+  document.getElementById('loginErrorMsg').classList.add('hidden');
+  document.getElementById('loginModal').classList.remove('hidden');
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeLoginModal() {
+  document.getElementById('loginModal').classList.add('hidden');
+}
+
+async function handleAdminLoginSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginErrorMsg');
+  errEl.classList.add('hidden');
+
+  if (state.isFirebaseLive && fbAuth) {
+    try {
+      const cred = await fbAuth.signInWithEmailAndPassword(email, password);
+      state.currentUser = { email: cred.user.email, uid: cred.user.uid };
+      updateAdminNavUI();
+      closeLoginModal();
+      openAdminModal();
+      showToast('Login Firebase berhasil!');
+    } catch (err) {
+      errEl.textContent = 'Login gagal: ' + (err.message || 'Periksa email & password.');
+      errEl.classList.remove('hidden');
+    }
+  } else {
+    // Local Demo Mode Login
+    if (email === 'admin@fazzgaming.com' && password === 'admin123') {
+      instantDemoLogin();
+    } else {
+      errEl.textContent = 'Mode Demo Lokal: gunakan admin@fazzgaming.com / admin123 atau klik tombol Masuk Instan di bawah.';
+      errEl.classList.remove('hidden');
+    }
+  }
+}
+
+function instantDemoLogin() {
+  state.currentUser = { email: 'admin@fazzgaming.com', uid: 'local-admin' };
+  localStorage.setItem(STORAGE_KEYS.DEMO_USER, JSON.stringify(state.currentUser));
+  updateAdminNavUI();
+  closeLoginModal();
+  openAdminModal();
+  showToast('Berhasil masuk ke Dashboard Admin!');
+}
+
+async function adminLogout() {
+  if (state.isFirebaseLive && fbAuth) {
+    await fbAuth.signOut();
+  }
+  state.currentUser = null;
+  localStorage.removeItem(STORAGE_KEYS.DEMO_USER);
+  updateAdminNavUI();
+  closeAdminModal();
+  showToast('Berhasil keluar dari akun Admin.');
+}
+
+function openAdminModal() {
+  if (!state.currentUser) {
+    openLoginModal();
+    return;
+  }
+  document.getElementById('adminTabStockCount').textContent = state.posts.length;
+  document.getElementById('settingWaInput').value = state.settings.whatsapp;
+  document.getElementById('settingNameInput').value = state.settings.storeName;
+  document.getElementById('settingStatusInput').value = state.settings.statusText;
+
+  renderAdminPostsList();
+  document.getElementById('adminModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeAdminModal() {
+  document.getElementById('adminModal').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+function switchAdminTab(tab) {
+  document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+    const active = btn.dataset.adminTab === tab;
+    btn.className = active
+      ? 'admin-tab-btn py-3 text-xs font-extrabold text-white border-b-2 border-[#1D6CE0] whitespace-nowrap flex items-center gap-1.5'
+      : 'admin-tab-btn py-3 text-xs font-bold text-slate-400 hover:text-white border-b-2 border-transparent whitespace-nowrap flex items-center gap-1.5';
+  });
+
+  document.getElementById('adminTabCreate').classList.toggle('hidden', tab !== 'create');
+  document.getElementById('adminTabManage').classList.toggle('hidden', tab !== 'manage');
+  document.getElementById('adminTabSettings').classList.toggle('hidden', tab !== 'settings');
+
+  if (tab === 'manage') renderAdminPostsList();
+}
+
+// Image Upload & Client-Side Compression
+function handleImageFilesUpload(event) {
+  const files = Array.from(event.target.files || []).slice(0, 4);
+  if (!files.length) return;
+
+  state.uploadedImagesBuffer = [];
+  const previewGrid = document.getElementById('uploadPreviewGrid');
+  previewGrid.innerHTML = '<div class="col-span-4 text-xs text-cyan-400">Mengompres gambar...</div>';
+
+  Promise.all(files.map((file) => compressImageToDataUrl(file, 960, 0.78))).then((dataUrls) => {
+    state.uploadedImagesBuffer = dataUrls;
+    previewGrid.innerHTML = dataUrls.map((url) => `
+      <div class="aspect-video rounded-lg overflow-hidden border border-white/15 bg-black">
+        <img src="${url}" alt="Preview" class="w-full h-full object-cover" />
+      </div>
+    `).join('');
+  });
+}
+
+function compressImageToDataUrl(file, maxWidth, quality) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, maxWidth / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveAccountPost(e) {
+  e.preventDefault();
+  if (!state.currentUser) return;
+
+  const editId = document.getElementById('editPostId').value;
+  const title = document.getElementById('postTitleInput').value.trim();
+  const game = document.getElementById('postGameInput').value;
+  const platform = document.getElementById('postPlatformInput').value;
+  const status = document.getElementById('postStatusInput').value;
+  const price = Number(document.getElementById('postPriceInput').value) || 0;
+  const oldPrice = Number(document.getElementById('postOldPriceInput').value) || 0;
+  const specs = document.getElementById('postSpecsInput').value
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const isSultan = document.getElementById('postSultanInput').checked;
+  const desc = document.getElementById('postDescInput').value.trim();
+
+  const existing = editId ? state.posts.find((p) => p.id === editId) : null;
+  const images =
+    state.uploadedImagesBuffer.length > 0
+      ? state.uploadedImagesBuffer
+      : existing && existing.images
+      ? existing.images
+      : [makeAccountThumbSvg(game, specs.slice(0, 2).join(' • '), '#1d4ed8', '#312e81')];
+
+  const postPayload = {
+    id: editId || `FZZ-${Math.floor(100 + Math.random() * 900)}`,
+    title,
+    game,
+    platform,
+    status,
+    price,
+    oldPrice,
+    specs,
+    isSultan,
+    desc,
+    images,
+    views: existing ? existing.views || 0 : 1,
+    createdAt: existing ? existing.createdAt : Date.now()
+  };
+
+  if (state.isFirebaseLive && fbDb) {
+    await fbDb.collection('accounts').doc(postPayload.id).set(postPayload);
+  } else {
+    if (editId) {
+      const idx = state.posts.findIndex((p) => p.id === editId);
+      if (idx >= 0) state.posts[idx] = postPayload;
+    } else {
+      state.posts.unshift(postPayload);
+    }
+    persistLocalPosts();
+  }
+
+  resetPostForm();
+  document.getElementById('adminTabStockCount').textContent = state.posts.length;
+  renderAllCatalogViews();
+  switchAdminTab('manage');
+  showToast(editId ? 'Postingan akun diperbarui!' : 'Akun baru berhasil dipublikasikan!');
+}
+
+function resetPostForm() {
+  document.getElementById('postEditorForm').reset();
+  document.getElementById('editPostId').value = '';
+  document.getElementById('adminFormTabTitle').textContent = 'Posting Akun Baru';
+  document.getElementById('savePostBtnText').textContent = 'Publikasikan Postingan';
+  document.getElementById('uploadPreviewGrid').innerHTML = '';
+  state.uploadedImagesBuffer = [];
+}
+
+function editAccountPost(postId) {
+  const post = state.posts.find((p) => p.id === postId);
+  if (!post) return;
+
+  document.getElementById('editPostId').value = post.id;
+  document.getElementById('postTitleInput').value = post.title;
+  document.getElementById('postGameInput').value = post.game;
+  document.getElementById('postPlatformInput').value = post.platform || 'Mobile Game';
+  document.getElementById('postStatusInput').value = post.status;
+  document.getElementById('postPriceInput').value = post.price;
+  document.getElementById('postOldPriceInput').value = post.oldPrice || '';
+  document.getElementById('postSpecsInput').value = (post.specs || []).join(', ');
+  document.getElementById('postSultanInput').checked = !!post.isSultan;
+  document.getElementById('postDescInput').value = post.desc;
+
+  document.getElementById('adminFormTabTitle').textContent = `Edit Akun #${post.id}`;
+  document.getElementById('savePostBtnText').textContent = 'Simpan Perubahan';
+
+  const previewGrid = document.getElementById('uploadPreviewGrid');
+  previewGrid.innerHTML = (post.images || []).map((url) => `
+    <div class="aspect-video rounded-lg overflow-hidden border border-white/15 bg-black">
+      <img src="${url}" alt="Preview" class="w-full h-full object-cover" />
+    </div>
+  `).join('');
+
+  switchAdminTab('create');
+}
+
+async function togglePostStatusQuick(postId) {
+  const post = state.posts.find((p) => p.id === postId);
+  if (!post) return;
+  const nextStatus = post.status === 'READY' ? 'SOLD' : 'READY';
+
+  if (state.isFirebaseLive && fbDb) {
+    await fbDb.collection('accounts').doc(postId).update({ status: nextStatus });
+  } else {
+    post.status = nextStatus;
+    persistLocalPosts();
+  }
+
+  renderAdminPostsList();
+  renderAllCatalogViews();
+  showToast(`Status #${postId} diubah menjadi ${nextStatus === 'READY' ? 'READY' : 'TERJUAL'}`);
+}
+
+async function deleteAccountPost(postId) {
+  if (!confirm(`Hapus postingan akun #${postId} secara permanen?`)) return;
+
+  if (state.isFirebaseLive && fbDb) {
+    await fbDb.collection('accounts').doc(postId).delete();
+  } else {
+    state.posts = state.posts.filter((p) => p.id !== postId);
+    persistLocalPosts();
+  }
+
+  document.getElementById('adminTabStockCount').textContent = state.posts.length;
+  renderAdminPostsList();
+  renderAllCatalogViews();
+  showToast('Postingan berhasil dihapus.');
+}
+
+function renderAdminPostsList() {
+  const container = document.getElementById('adminPostsList');
+  if (!container) return;
+
+  const q = (document.getElementById('adminManageSearch')?.value || '').trim().toLowerCase();
+  const list = q
+    ? state.posts.filter((p) => p.title.toLowerCase().includes(q) || p.game.toLowerCase().includes(q) || p.id.toLowerCase().includes(q))
+    : state.posts;
+
+  if (list.length === 0) {
+    container.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Belum ada postingan akun.</p>';
+    return;
+  }
+
+  container.innerHTML = list.map((p) => {
+    const isReady = p.status === 'READY';
+    return `
+      <div class="bg-[#222731] border border-white/10 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="${(p.images && p.images[0]) || ''}" alt="" class="w-16 h-12 rounded-lg object-cover shrink-0 bg-black" />
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="font-mono text-slate-400">${escapeHtml(p.id)}</span>
+              <span class="font-bold text-blue-400">${escapeHtml(p.game)}</span>
+            </div>
+            <h4 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(p.title)}</h4>
+            <div class="text-xs font-extrabold text-cyan-400">${formatRupiah(p.price)}</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0 justify-end">
+          <button
+            onclick="togglePostStatusQuick('${p.id}')"
+            class="px-3 py-1.5 rounded-lg text-[11px] font-black uppercase transition-colors ${
+              isReady
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30'
+                : 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30'
+            }"
+          >
+            ${isReady ? 'READY' : 'TERJUAL'}
+          </button>
+          <button onclick="editAccountPost('${p.id}')" class="px-3 py-1.5 rounded-lg bg-[#1D6CE0]/20 hover:bg-[#1D6CE0]/35 text-blue-300 text-xs font-bold">
+            Edit
+          </button>
+          <button onclick="deleteAccountPost('${p.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-bold">
+            Hapus
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function saveStoreSettings(e) {
+  e.preventDefault();
+  state.settings.whatsapp = document.getElementById('settingWaInput').value.trim();
+  state.settings.storeName = document.getElementById('settingNameInput').value.trim();
+  state.settings.statusText = document.getElementById('settingStatusInput').value;
+
+  if (state.isFirebaseLive && fbDb) {
+    await fbDb.collection('settings').doc('store').set(state.settings, { merge: true });
+  } else {
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+  }
+
+  applyStoreSettingsToUI();
+  showToast('Pengaturan toko berhasil disimpan!');
+}
+
+function persistLocalPosts() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(state.posts));
+  } catch (err) {
+    console.warn('LocalStorage quota warning:', err);
+  }
+}
+
+// ==========================================================================
+// HELPERS
+// ==========================================================================
+function formatRupiah(num) {
+  return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+}
+
+function formatRelativeDate(ts) {
+  if (!ts) return 'Baru saja';
+  const diffMin = Math.floor((Date.now() - ts) / 60000);
+  if (diffMin < 1) return 'Baru saja';
+  if (diffMin < 60) return `${diffMin} menit lalu`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} jam lalu`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay} hari lalu`;
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const box = document.getElementById('toastBox');
+  const msgEl = document.getElementById('toastMessage');
+  if (!box || !msgEl) return;
+
+  msgEl.textContent = msg;
+  box.classList.remove('opacity-0', 'translate-y-3');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    box.classList.add('opacity-0', 'translate-y-3');
+  }, 2800);
+}
