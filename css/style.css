@@ -44,13 +44,16 @@ body {
   width: 8px;
   height: 8px;
 }
+
 ::-webkit-scrollbar-track {
   background: #12161e;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #2e3646;
   border-radius: 999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: #1d6ce0;
 }
@@ -58,6 +61,7 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -87,8 +91,9 @@ body {
 .skew-badge {
   transform: skewX(-10deg);
 }
-.skew-badge > span,
-.skew-badge > div {
+
+.skew-badge>span,
+.skew-badge>div {
   display: inline-block;
   transform: skewX(10deg);
 }
@@ -100,11 +105,13 @@ body {
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
   border: 2px solid rgba(255, 255, 255, 0.06);
 }
+
 .game-poster-card:hover {
   transform: translateY(-5px);
   box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.65), 0 0 16px rgba(29, 108, 224, 0.35);
   border-color: rgba(29, 108, 224, 0.7);
 }
+
 .game-poster-card.active-poster {
   border-color: #38bdf8;
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 14px 28px -8px rgba(0, 0, 0, 0.7);
@@ -116,13 +123,16 @@ body {
   transition: color 0.2s ease;
   white-space: nowrap;
 }
+
 .cat-tab:hover {
   color: #ffffff;
 }
+
 .cat-tab.active {
   color: #ffffff;
   font-weight: 700;
 }
+
 .cat-tab.active::after {
   content: '';
   position: absolute;
@@ -135,9 +145,17 @@ body {
 }
 
 @keyframes pulseReady {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
-  50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+
+  50% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
 }
+
 .badge-ready-pulse {
   animation: pulseReady 2.2s infinite;
 }
@@ -147,6 +165,7 @@ body {
   border: 1px solid var(--border-subtle);
   transition: transform 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
 }
+
 .account-card:hover {
   background-color: var(--bg-card-hover);
   border-color: rgba(56, 189, 248, 0.45);
@@ -169,10 +188,73 @@ body {
 }
 
 @keyframes slideUpSheet {
-  from { transform: translateY(100%); opacity: 0.6; }
-  to { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(100%);
+    opacity: 0.6;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 .safe-bottom {
   padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+}
+
+/* ==========================================================================
+   LIVE PURCHASE TICKER (NOTIFIKASI AKTIVITAS REAL-TIME)
+   ========================================================================== */
+#liveTickerCard {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease, border-color 0.25s ease;
+}
+
+#liveTickerCard.ticker-hidden {
+  transform: translateY(24px) scale(0.96);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#liveTickerCard.ticker-visible {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ==========================================================================
+   3D CARD TILT & NEON SHIMMER EFFECT
+   ========================================================================== */
+@media (hover: hover) and (pointer: fine) {
+  .tilt-card {
+    --tilt-rx: 0deg;
+    --tilt-ry: 0deg;
+    --shimmer-x: 50%;
+    --shimmer-y: 50%;
+    --shimmer-opacity: 0;
+    transform-style: preserve-3d;
+    will-change: transform;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+
+  .tilt-card.is-tilting {
+    transition: transform 0.07s linear, box-shadow 0.2s ease, border-color 0.2s ease;
+    transform: perspective(900px) rotateX(var(--tilt-rx)) rotateY(var(--tilt-ry)) scale3d(1.02, 1.02, 1.02);
+  }
+
+  .tilt-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 15;
+    opacity: var(--shimmer-opacity);
+    transition: opacity 0.25s ease;
+    background: radial-gradient(340px circle at var(--shimmer-x) var(--shimmer-y),
+        rgba(56, 189, 248, 0.24),
+        rgba(29, 108, 224, 0.12) 42%,
+        transparent 72%);
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+  }
 }

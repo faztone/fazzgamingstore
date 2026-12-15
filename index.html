@@ -1,15 +1,19 @@
 <!DOCTYPE html>
 <html lang="id" class="dark">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Fazz Gaming Store — Jual Beli Akun Game Aman & Terpercaya</title>
-  <meta name="description" content="Katalog resmi jual beli akun Mobile Legends, Clash of Clans, Free Fire, PUBG Mobile, Genshin Impact, dan Valorant terpercaya." />
+  <meta name="description"
+    content="Katalog resmi jual beli akun Mobile Legends, Clash of Clans, Free Fire, PUBG Mobile, Genshin Impact, dan Valorant terpercaya." />
   <link rel="icon" type="image/jpeg" href="./assets/logo.jpeg" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -41,6 +45,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
+
 <body class="bg-[#12161E] text-slate-100 antialiased selection:bg-[#1D6CE0] selection:text-white">
 
   <!-- TOP HEADER & SUB-NAVBAR -->
@@ -48,18 +53,17 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <a href="#beranda" onclick="resetAllFilters()" class="flex items-center gap-3 group shrink-0">
         <div class="w-10 h-10 rounded-xl overflow-hidden bg-[#0e131d] border border-cyan-400/30 logo-glow shrink-0">
-          <img
-            id="headerLogoImg"
-            src="./assets/logo.jpeg"
+          <img id="headerLogoImg" src="./assets/logo.jpeg"
             onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%230b1120%22/><text x=%2250%22 y=%2264%22 font-size=%2248%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22%2306b6d4%22>F</text></svg>'"
             alt="Fazz Gaming Store"
-            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
+            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
         </div>
         <div>
           <div class="flex items-center gap-1.5">
-            <span id="storeBrandName" class="font-extrabold text-sm sm:text-base tracking-wide text-white uppercase">FAZZ GAMING</span>
-            <span class="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">STORE</span>
+            <span id="storeBrandName"
+              class="font-extrabold text-sm sm:text-base tracking-wide text-white uppercase">FAZZ GAMING</span>
+            <span
+              class="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">STORE</span>
           </div>
           <p id="storeStatusBadge" class="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
@@ -74,16 +78,14 @@
         <a href="#caraOrderSection" class="hover:text-white transition-colors">CARA ORDER</a>
         <button onclick="openWishlistDrawer()" class="hover:text-white transition-colors flex items-center gap-1.5">
           <span>WISHLIST</span>
-          <span id="navWishlistCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-white/10 text-cyan-300 font-mono">0</span>
+          <span id="navWishlistCount"
+            class="px-1.5 py-0.5 text-[10px] rounded-full bg-white/10 text-cyan-300 font-mono">0</span>
         </button>
       </nav>
 
       <div class="flex items-center gap-2.5">
-        <button
-          id="adminActionBtn"
-          onclick="handleAdminNavClick()"
-          class="bg-[#1D6CE0] hover:bg-[#1759BD] active:scale-[0.98] text-white text-xs font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-lg transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2"
-        >
+        <button id="adminActionBtn" onclick="handleAdminNavClick()"
+          class="bg-[#1D6CE0] hover:bg-[#1759BD] active:scale-[0.98] text-white text-xs font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-lg transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2">
           <i data-lucide="shield-check" class="w-4 h-4"></i>
           <span id="adminActionBtnText">ADMIN LOGIN</span>
         </button>
@@ -95,36 +97,33 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-4 sm:gap-6 flex-1 min-w-0">
           <div class="relative flex-1 max-w-xs sm:max-w-sm">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input
-              id="searchInput"
-              type="text"
-              oninput="handleSearch(this.value)"
+            <i data-lucide="search"
+              class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="searchInput" type="text" oninput="handleSearch(this.value)"
               placeholder="Cari nama game, hero, TH, skin..."
-              class="w-full bg-[#1C212C] hover:bg-[#212734] focus:bg-[#212734] text-xs sm:text-sm text-white placeholder-slate-400 pl-10 pr-8 py-2 rounded-lg border border-white/15 focus:border-[#1D6CE0] focus:outline-none transition-colors"
-            />
-            <button
-              id="clearSearchBtn"
-              onclick="clearSearch()"
+              class="w-full bg-[#1C212C] hover:bg-[#212734] focus:bg-[#212734] text-xs sm:text-sm text-white placeholder-slate-400 pl-10 pr-8 py-2 rounded-lg border border-white/15 focus:border-[#1D6CE0] focus:outline-none transition-colors" />
+            <button id="clearSearchBtn" onclick="clearSearch()"
               class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-              title="Hapus pencarian"
-            >
+              title="Hapus pencarian">
               <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
           </div>
 
           <div class="hidden sm:flex items-center gap-5 text-sm">
-            <button onclick="scrollToSection('katalogSection')" class="font-bold text-white hover:text-cyan-400 transition-colors">
+            <button onclick="scrollToSection('katalogSection')"
+              class="font-bold text-white hover:text-cyan-400 transition-colors">
               Discover
             </button>
-            <button onclick="resetAllFilters(); scrollToSection('gameGridSection')" class="font-medium text-slate-300 hover:text-white transition-colors">
+            <button onclick="resetAllFilters(); scrollToSection('gameGridSection')"
+              class="font-medium text-slate-300 hover:text-white transition-colors">
               Semua Game
             </button>
           </div>
         </div>
 
         <div class="flex items-center gap-2">
-          <span id="engineModeBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
+          <span id="engineModeBadge"
+            class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
             <span>Local Demo Mode</span>
           </span>
@@ -146,16 +145,20 @@
 
         <div class="hero-diagonal-accent absolute inset-y-0 right-0 w-2/3 pointer-events-none"></div>
 
-        <div id="heroSliderContent" class="relative z-10 px-5 sm:px-10 pt-4 pb-8 sm:py-9 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div id="heroSliderContent"
+          class="relative z-10 px-5 sm:px-10 pt-4 pb-8 sm:py-9 flex flex-col md:flex-row items-center justify-between gap-6">
           <div class="flex items-center gap-4 sm:gap-6">
-            <div class="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-cyan-400/40 shadow-2xl logo-glow shrink-0 bg-[#0c111d]">
+            <div
+              class="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-cyan-400/40 shadow-2xl logo-glow shrink-0 bg-[#0c111d]">
               <img src="./assets/logo.jpeg" alt="Fazz Gaming" class="w-full h-full object-cover" />
             </div>
             <div class="space-y-1.5">
-              <span id="heroSlideTag" class="inline-block text-[11px] font-bold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-400/25 px-2.5 py-0.5 rounded">
+              <span id="heroSlideTag"
+                class="inline-block text-[11px] font-bold uppercase tracking-widest text-cyan-300 bg-cyan-500/10 border border-cyan-400/25 px-2.5 py-0.5 rounded">
                 STOK AKUN TERVERIFIKASI
               </span>
-              <h1 id="heroSlideTitle" class="text-xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
+              <h1 id="heroSlideTitle"
+                class="text-xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
                 JUAL BELI AKUN GAME <br class="hidden sm:inline" />AMAN & FULL GARANSI
               </h1>
               <p id="heroSlideSubtitle" class="text-xs sm:text-sm text-slate-300 max-w-md">
@@ -182,14 +185,13 @@
             </div>
 
             <div class="flex items-center gap-3 pt-1">
-              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/25 bg-white/5 text-[11px] font-bold text-white">
+              <div
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/25 bg-white/5 text-[11px] font-bold text-white">
                 <i data-lucide="clock" class="w-3.5 h-3.5 text-cyan-400"></i>
                 <span>24 HOURS READY</span>
               </div>
-              <button
-                onclick="scrollToSection('katalogSection')"
-                class="bg-white text-[#12161E] hover:bg-cyan-300 font-extrabold text-xs px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-md"
-              >
+              <button onclick="scrollToSection('katalogSection')"
+                class="bg-white text-[#12161E] hover:bg-cyan-300 font-extrabold text-xs px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-md">
                 <span>Lihat Stok</span>
                 <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
               </button>
@@ -200,14 +202,18 @@
         <div class="relative z-20 px-5 sm:px-10 pb-3.5 flex items-center justify-between">
           <div class="flex items-center gap-2" id="heroDots">
             <button onclick="goToHeroSlide(0)" class="w-6 h-1.5 rounded-full bg-white transition-all"></button>
-            <button onclick="goToHeroSlide(1)" class="w-2 h-1.5 rounded-full bg-white/30 hover:bg-white/60 transition-all"></button>
-            <button onclick="goToHeroSlide(2)" class="w-2 h-1.5 rounded-full bg-white/30 hover:bg-white/60 transition-all"></button>
+            <button onclick="goToHeroSlide(1)"
+              class="w-2 h-1.5 rounded-full bg-white/30 hover:bg-white/60 transition-all"></button>
+            <button onclick="goToHeroSlide(2)"
+              class="w-2 h-1.5 rounded-full bg-white/30 hover:bg-white/60 transition-all"></button>
           </div>
           <div class="flex items-center gap-1.5">
-            <button onclick="prevHeroSlide()" aria-label="Slide Sebelumnya" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors">
+            <button onclick="prevHeroSlide()" aria-label="Slide Sebelumnya"
+              class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
             </button>
-            <button onclick="nextHeroSlide()" aria-label="Slide Berikutnya" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors">
+            <button onclick="nextHeroSlide()" aria-label="Slide Berikutnya"
+              class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors">
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
           </div>
@@ -218,11 +224,16 @@
     <!-- 2. CATEGORY TABS & 6 VERTICAL GAME POSTERS -->
     <section id="gameGridSection" class="space-y-5">
       <div class="flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar border-b border-white/10 pb-px">
-        <button onclick="setPlatformTab('ALL')" data-tab="ALL" class="cat-tab active pb-3 text-xs sm:text-sm">Semua Game</button>
-        <button onclick="setPlatformTab('Mobile Game')" data-tab="Mobile Game" class="cat-tab pb-3 text-xs sm:text-sm">Mobile Game</button>
-        <button onclick="setPlatformTab('PC Game')" data-tab="PC Game" class="cat-tab pb-3 text-xs sm:text-sm">PC Game</button>
-        <button onclick="setPlatformTab('SULTAN')" data-tab="SULTAN" class="cat-tab pb-3 text-xs sm:text-sm">Akun Sultan</button>
-        <button onclick="setPlatformTab('READY')" data-tab="READY" class="cat-tab pb-3 text-xs sm:text-sm">Stok Ready</button>
+        <button onclick="setPlatformTab('ALL')" data-tab="ALL" class="cat-tab active pb-3 text-xs sm:text-sm">Semua
+          Game</button>
+        <button onclick="setPlatformTab('Mobile Game')" data-tab="Mobile Game"
+          class="cat-tab pb-3 text-xs sm:text-sm">Mobile Game</button>
+        <button onclick="setPlatformTab('PC Game')" data-tab="PC Game" class="cat-tab pb-3 text-xs sm:text-sm">PC
+          Game</button>
+        <button onclick="setPlatformTab('SULTAN')" data-tab="SULTAN" class="cat-tab pb-3 text-xs sm:text-sm">Akun
+          Sultan</button>
+        <button onclick="setPlatformTab('READY')" data-tab="READY" class="cat-tab pb-3 text-xs sm:text-sm">Stok
+          Ready</button>
       </div>
 
       <div id="gamePostersGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4"></div>
@@ -230,16 +241,19 @@
 
     <!-- 3. BLOGGER CATALOG FEED & GRID SECTION -->
     <section id="katalogSection" class="space-y-5 pt-2">
-      <div class="bg-[#191E28] border border-white/[0.08] rounded-xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+      <div
+        class="bg-[#191E28] border border-white/[0.08] rounded-xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
         <div class="flex flex-wrap items-center gap-2.5">
           <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
             <i data-lucide="flame" class="w-5 h-5 text-cyan-400"></i>
             <span>Postingan Akun Terbaru</span>
           </h2>
-          <span id="postCountBadge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#1D6CE0]/20 text-blue-300 border border-blue-500/30">
+          <span id="postCountBadge"
+            class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#1D6CE0]/20 text-blue-300 border border-blue-500/30">
             0 Akun
           </span>
-          <div id="activeFilterChip" class="hidden items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+          <div id="activeFilterChip"
+            class="hidden items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
             <span id="activeFilterLabel">Mobile Legends</span>
             <button onclick="resetAllFilters()" class="hover:text-white ml-1" title="Hapus Filter">
               <i data-lucide="x" class="w-3.5 h-3.5"></i>
@@ -249,16 +263,16 @@
 
         <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <div class="inline-flex rounded-lg bg-[#12161E] p-1 border border-white/10 text-xs font-semibold">
-            <button onclick="setStatusFilter('ALL')" data-status="ALL" class="status-filter-btn px-2.5 py-1 rounded-md bg-[#1D6CE0] text-white transition-colors">Semua</button>
-            <button onclick="setStatusFilter('READY')" data-status="READY" class="status-filter-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition-colors">Ready</button>
-            <button onclick="setStatusFilter('SOLD')" data-status="SOLD" class="status-filter-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition-colors">Terjual</button>
+            <button onclick="setStatusFilter('ALL')" data-status="ALL"
+              class="status-filter-btn px-2.5 py-1 rounded-md bg-[#1D6CE0] text-white transition-colors">Semua</button>
+            <button onclick="setStatusFilter('READY')" data-status="READY"
+              class="status-filter-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition-colors">Ready</button>
+            <button onclick="setStatusFilter('SOLD')" data-status="SOLD"
+              class="status-filter-btn px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition-colors">Terjual</button>
           </div>
 
-          <select
-            id="sortSelect"
-            onchange="handleSort(this.value)"
-            class="bg-[#12161E] text-xs font-semibold text-slate-200 px-3 py-2 rounded-lg border border-white/10 focus:border-[#1D6CE0] focus:outline-none"
-          >
+          <select id="sortSelect" onchange="handleSort(this.value)"
+            class="bg-[#12161E] text-xs font-semibold text-slate-200 px-3 py-2 rounded-lg border border-white/10 focus:border-[#1D6CE0] focus:outline-none">
             <option value="newest">Urutkan: Terbaru</option>
             <option value="price-asc">Harga: Termurah</option>
             <option value="price-desc">Harga: Tertinggi</option>
@@ -266,11 +280,13 @@
           </select>
 
           <div class="inline-flex rounded-lg bg-[#12161E] p-1 border border-white/10" title="Ganti Tampilan">
-            <button id="viewGridBtn" onclick="setViewMode('grid')" class="px-2.5 py-1 rounded-md bg-[#1D6CE0] text-white text-xs font-bold flex items-center gap-1.5 transition-colors">
+            <button id="viewGridBtn" onclick="setViewMode('grid')"
+              class="px-2.5 py-1 rounded-md bg-[#1D6CE0] text-white text-xs font-bold flex items-center gap-1.5 transition-colors">
               <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
               <span class="hidden sm:inline">Grid</span>
             </button>
-            <button id="viewBloggerBtn" onclick="setViewMode('blogger')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white text-xs font-bold flex items-center gap-1.5 transition-colors">
+            <button id="viewBloggerBtn" onclick="setViewMode('blogger')"
+              class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white text-xs font-bold flex items-center gap-1.5 transition-colors">
               <i data-lucide="newspaper" class="w-3.5 h-3.5"></i>
               <span class="hidden sm:inline">Blogger</span>
             </button>
@@ -279,7 +295,8 @@
       </div>
 
       <!-- Mode A: Grid Katalog -->
-      <div id="catalogGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
+      <div id="catalogGridContainer"
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
 
       <!-- Mode B: Blogger 2-Column Feed + Sidebar -->
       <div id="catalogBloggerContainer" class="hidden grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -288,7 +305,8 @@
         <aside class="lg:col-span-4 space-y-5 sticky top-32">
           <div class="bg-[#222731] border border-white/[0.08] rounded-xl p-5 space-y-3.5">
             <div class="flex items-center gap-3.5">
-              <img src="./assets/logo.jpeg" alt="Admin Fazz" class="w-14 h-14 rounded-xl object-cover border border-cyan-400/40" />
+              <img src="./assets/logo.jpeg" alt="Admin Fazz"
+                class="w-14 h-14 rounded-xl object-cover border border-cyan-400/40" />
               <div>
                 <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">VERIFIED SELLER</span>
                 <h3 class="font-extrabold text-base text-white">Fazz Gaming Store</h3>
@@ -296,7 +314,8 @@
               </div>
             </div>
             <p class="text-xs text-slate-300 leading-relaxed">
-              Pusat jual beli akun Mobile Legends, Clash of Clans, Free Fire, PUBG Mobile, Genshin Impact & Valorant. Semua akun melalui pengecekan keamanan ketat sebelum diposting.
+              Pusat jual beli akun Mobile Legends, Clash of Clans, Free Fire, PUBG Mobile, Genshin Impact & Valorant.
+              Semua akun melalui pengecekan keamanan ketat sebelum diposting.
             </p>
             <div class="grid grid-cols-2 gap-2 pt-1 text-center">
               <div class="bg-[#161B24] rounded-lg p-2.5 border border-white/5">
@@ -311,7 +330,8 @@
           </div>
 
           <div class="bg-[#222731] border border-white/[0.08] rounded-xl p-5 space-y-3">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300 border-b border-white/10 pb-2.5 flex items-center gap-2">
+            <h3
+              class="text-xs font-extrabold uppercase tracking-wider text-slate-300 border-b border-white/10 pb-2.5 flex items-center gap-2">
               <i data-lucide="tag" class="w-4 h-4 text-cyan-400"></i>
               <span>Label Kategori Game</span>
             </h3>
@@ -319,7 +339,8 @@
           </div>
 
           <div class="bg-[#222731] border border-white/[0.08] rounded-xl p-5 space-y-3">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300 border-b border-white/10 pb-2.5 flex items-center gap-2">
+            <h3
+              class="text-xs font-extrabold uppercase tracking-wider text-slate-300 border-b border-white/10 pb-2.5 flex items-center gap-2">
               <i data-lucide="trending-up" class="w-4 h-4 text-purple-400"></i>
               <span>Paling Banyak Dilihat</span>
             </h3>
@@ -335,9 +356,11 @@
         </div>
         <h3 class="text-base font-bold text-white">Akun Tidak Ditemukan</h3>
         <p class="text-xs text-slate-400 max-w-md mx-auto">
-          Tidak ada stok akun yang sesuai dengan kata kunci atau filter yang dipilih. Coba reset filter untuk melihat semua stok.
+          Tidak ada stok akun yang sesuai dengan kata kunci atau filter yang dipilih. Coba reset filter untuk melihat
+          semua stok.
         </p>
-        <button onclick="resetAllFilters()" class="bg-[#1D6CE0] hover:bg-[#1759BD] text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors">
+        <button onclick="resetAllFilters()"
+          class="bg-[#1D6CE0] hover:bg-[#1759BD] text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors">
           Tampilkan Semua Akun
         </button>
       </div>
@@ -355,46 +378,73 @@
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="bg-[#222731] border border-white/[0.06] rounded-xl p-4 space-y-2">
-          <div class="w-8 h-8 rounded-lg bg-[#1D6CE0]/20 text-blue-400 font-mono font-bold text-sm flex items-center justify-center border border-blue-500/30">01</div>
+          <div
+            class="w-8 h-8 rounded-lg bg-[#1D6CE0]/20 text-blue-400 font-mono font-bold text-sm flex items-center justify-center border border-blue-500/30">
+            01</div>
           <h3 class="font-bold text-sm text-white">Pilih Akun di Katalog</h3>
-          <p class="text-xs text-slate-400 leading-relaxed">Cari game favoritmu, klik postingan akun untuk mengecek screenshot detail, skin, hero, maupun level Town Hall.</p>
+          <p class="text-xs text-slate-400 leading-relaxed">Cari game favoritmu, klik postingan akun untuk mengecek
+            screenshot detail, skin, hero, maupun level Town Hall.</p>
         </div>
         <div class="bg-[#222731] border border-white/[0.06] rounded-xl p-4 space-y-2">
-          <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-400 font-mono font-bold text-sm flex items-center justify-center border border-cyan-500/30">02</div>
+          <div
+            class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-400 font-mono font-bold text-sm flex items-center justify-center border border-cyan-500/30">
+            02</div>
           <h3 class="font-bold text-sm text-white">Klik Order via WhatsApp</h3>
-          <p class="text-xs text-slate-400 leading-relaxed">Tekan tombol <strong>Order via WhatsApp</strong>. Format kode akun dan harga otomatis terisi agar admin langsung mengecek ketersediaan.</p>
+          <p class="text-xs text-slate-400 leading-relaxed">Tekan tombol <strong>Order via WhatsApp</strong>. Format
+            kode akun dan harga otomatis terisi agar admin langsung mengecek ketersediaan.</p>
         </div>
         <div class="bg-[#222731] border border-white/[0.06] rounded-xl p-4 space-y-2">
-          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 font-mono font-bold text-sm flex items-center justify-center border border-emerald-500/30">03</div>
+          <div
+            class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 font-mono font-bold text-sm flex items-center justify-center border border-emerald-500/30">
+            03</div>
           <h3 class="font-bold text-sm text-white">Pembayaran & Serah Terima</h3>
-          <p class="text-xs text-slate-400 leading-relaxed">Lakukan pembayaran via QRIS / Bank / E-Wallet resmi toko. Data akun lengkap langsung dikirim dan dipandu amankan sampai selesai.</p>
+          <p class="text-xs text-slate-400 leading-relaxed">Lakukan pembayaran via QRIS / Bank / E-Wallet resmi toko.
+            Data akun lengkap langsung dikirim dan dipandu amankan sampai selesai.</p>
         </div>
       </div>
     </section>
 
     <!-- 5. METODE PEMBAYARAN SECTION -->
-    <section aria-label="Metode Pembayaran" class="bg-[#222731] border border-white/[0.07] rounded-2xl px-5 py-8 sm:px-10 sm:py-10 text-center space-y-6">
+    <section aria-label="Metode Pembayaran"
+      class="bg-[#222731] border border-white/[0.07] rounded-2xl px-5 py-8 sm:px-10 sm:py-10 text-center space-y-6">
       <div class="space-y-2 max-w-2xl mx-auto">
         <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Metode Pembayaran</h2>
         <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-          Kami mendukung berbagai metode pembayaran, termasuk QRIS, e-wallet, virtual account, transfer bank, ATM Bersama, dan minimarket.
+          Kami mendukung berbagai metode pembayaran, termasuk QRIS, e-wallet, virtual account, transfer bank, ATM
+          Bersama, dan minimarket.
         </p>
       </div>
 
       <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2">
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-blue-400">BCA</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-amber-400">mandiri</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-extrabold tracking-wide text-red-500">CIMB NIAGA</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-extrabold tracking-wide text-emerald-400">PermataBank</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-extrabold tracking-wide text-yellow-400">Bank Sampoerna</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-extrabold tracking-wide text-amber-300">Maybank</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-extrabold tracking-wide text-yellow-300">neobank</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-widest text-white">QRIS</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-sky-400">DANA</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-purple-400">OVO</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-cyan-400">GoPay</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-orange-400">ShopeePay</span>
-        <span class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-bold tracking-wide text-slate-200">Alfamart / Indomaret</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-blue-400">BCA</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-amber-400">mandiri</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-extrabold tracking-wide text-red-500">CIMB
+          NIAGA</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-extrabold tracking-wide text-emerald-400">PermataBank</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-extrabold tracking-wide text-yellow-400">Bank
+          Sampoerna</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-extrabold tracking-wide text-amber-300">Maybank</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-extrabold tracking-wide text-yellow-300">neobank</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-widest text-white">QRIS</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-sky-400">DANA</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-purple-400">OVO</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-cyan-400">GoPay</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-black tracking-wide text-orange-400">ShopeePay</span>
+        <span
+          class="px-3.5 py-2 rounded-lg bg-[#181C24] border border-white/10 text-xs sm:text-sm font-bold tracking-wide text-slate-200">Alfamart
+          / Indomaret</span>
       </div>
     </section>
 
@@ -403,7 +453,8 @@
   <!-- CENTERED FOOTER -->
   <footer class="mt-12 border-t border-white/[0.07] bg-[#141821] py-8 px-4 text-center space-y-3">
     <div class="inline-flex items-center justify-center gap-3">
-      <img src="./assets/logo.jpeg" alt="Fazz Gaming Store" class="w-9 h-9 rounded-lg object-cover border border-cyan-400/30" />
+      <img src="./assets/logo.jpeg" alt="Fazz Gaming Store"
+        class="w-9 h-9 rounded-lg object-cover border border-cyan-400/30" />
       <div class="text-left">
         <div class="font-black text-sm tracking-wider text-white uppercase leading-none">FAZZ GAMING</div>
         <div class="text-[10px] font-bold tracking-[0.25em] text-slate-400 uppercase mt-0.5">STORE INDONESIA</div>
@@ -418,20 +469,25 @@
   </footer>
 
   <!-- MOBILE BOTTOM NAVIGATION BAR -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#161B24]/95 backdrop-blur-md border-t border-white/10 safe-bottom">
+  <nav
+    class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#161B24]/95 backdrop-blur-md border-t border-white/10 safe-bottom">
     <div class="grid grid-cols-4 h-14 text-[11px] font-bold">
-      <button onclick="resetAllFilters(); scrollToSection('beranda')" class="flex flex-col items-center justify-center gap-1 text-white">
+      <button onclick="resetAllFilters(); scrollToSection('beranda')"
+        class="flex flex-col items-center justify-center gap-1 text-white">
         <i data-lucide="home" class="w-4 h-4 text-cyan-400"></i>
         <span>Beranda</span>
       </button>
-      <button onclick="scrollToSection('katalogSection')" class="flex flex-col items-center justify-center gap-1 text-slate-300 hover:text-white">
+      <button onclick="scrollToSection('katalogSection')"
+        class="flex flex-col items-center justify-center gap-1 text-slate-300 hover:text-white">
         <i data-lucide="gamepad-2" class="w-4 h-4"></i>
         <span>Katalog</span>
       </button>
-      <button onclick="openWishlistDrawer()" class="relative flex flex-col items-center justify-center gap-1 text-slate-300 hover:text-white">
+      <button onclick="openWishlistDrawer()"
+        class="relative flex flex-col items-center justify-center gap-1 text-slate-300 hover:text-white">
         <div class="relative">
           <i data-lucide="heart" class="w-4 h-4"></i>
-          <span id="mobileWishlistBadge" class="hidden absolute -top-1.5 -right-2.5 px-1 min-w-[16px] h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+          <span id="mobileWishlistBadge"
+            class="hidden absolute -top-1.5 -right-2.5 px-1 min-w-[16px] h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
         </div>
         <span>Wishlist</span>
       </button>
@@ -443,14 +499,19 @@
   </nav>
 
   <!-- MODAL 1: ACCOUNT DETAIL -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="mobile-bottom-sheet bg-[#191E28] border border-white/15 w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-      <div class="px-4 sm:px-6 py-3.5 bg-[#141821] border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+  <div id="detailModal"
+    class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-0 sm:p-4 overflow-y-auto">
+    <div
+      class="mobile-bottom-sheet bg-[#191E28] border border-white/15 w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div
+        class="px-4 sm:px-6 py-3.5 bg-[#141821] border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2 min-w-0">
-          <span id="detailGameBadge" class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-[#1D6CE0]/20 text-blue-300 border border-blue-500/30 shrink-0">GAME</span>
+          <span id="detailGameBadge"
+            class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-[#1D6CE0]/20 text-blue-300 border border-blue-500/30 shrink-0">GAME</span>
           <span id="detailCodeBadge" class="text-xs font-mono text-slate-400 truncate">#FZZ-001</span>
         </div>
-        <button onclick="closeDetailModal()" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white">
+        <button onclick="closeDetailModal()"
+          class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -492,22 +553,19 @@
             </div>
 
             <div class="hidden sm:flex flex-col gap-2.5 pt-2">
-              <a
-                id="detailWaBtnDesktop"
-                href="#"
-                target="_blank"
-                rel="noopener"
-                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition-all"
-              >
+              <a id="detailWaBtnDesktop" href="#" target="_blank" rel="noopener"
+                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition-all">
                 <i data-lucide="message-circle" class="w-4 h-4"></i>
                 <span>Order via WhatsApp</span>
               </a>
               <div class="grid grid-cols-2 gap-2">
-                <button id="detailWishlistBtn" onclick="toggleDetailWishlist()" class="bg-[#222731] hover:bg-[#29303D] border border-white/10 text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-slate-200">
+                <button id="detailWishlistBtn" onclick="toggleDetailWishlist()"
+                  class="bg-[#222731] hover:bg-[#29303D] border border-white/10 text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-slate-200">
                   <i data-lucide="heart" class="w-3.5 h-3.5"></i>
                   <span>Simpan</span>
                 </button>
-                <button onclick="copyPostLink()" class="bg-[#222731] hover:bg-[#29303D] border border-white/10 text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-slate-200">
+                <button onclick="copyPostLink()"
+                  class="bg-[#222731] hover:bg-[#29303D] border border-white/10 text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-slate-200">
                   <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
                   <span>Salin Info</span>
                 </button>
@@ -532,43 +590,32 @@
           <div id="detailCommentsList" class="space-y-2.5 max-h-48 overflow-y-auto"></div>
 
           <form onsubmit="submitPostComment(event)" class="flex flex-col sm:flex-row gap-2 pt-1">
-            <input
-              id="commentAuthorInput"
-              type="text"
-              required
-              placeholder="Nama kamu..."
-              class="sm:w-40 bg-[#1C212C] text-xs text-white px-3 py-2 rounded-lg border border-white/10 focus:border-[#1D6CE0] focus:outline-none"
-            />
-            <input
-              id="commentTextInput"
-              type="text"
-              required
+            <input id="commentAuthorInput" type="text" required placeholder="Nama kamu..."
+              class="sm:w-40 bg-[#1C212C] text-xs text-white px-3 py-2 rounded-lg border border-white/10 focus:border-[#1D6CE0] focus:outline-none" />
+            <input id="commentTextInput" type="text" required
               placeholder="Tanya detail akun (misal: masih ready min? login via apa?)..."
-              class="flex-1 bg-[#1C212C] text-xs text-white px-3 py-2 rounded-lg border border-white/10 focus:border-[#1D6CE0] focus:outline-none"
-            />
-            <button type="submit" class="bg-[#1D6CE0] hover:bg-[#1759BD] text-white text-xs font-bold px-4 py-2 rounded-lg shrink-0">
+              class="flex-1 bg-[#1C212C] text-xs text-white px-3 py-2 rounded-lg border border-white/10 focus:border-[#1D6CE0] focus:outline-none" />
+            <button type="submit"
+              class="bg-[#1D6CE0] hover:bg-[#1759BD] text-white text-xs font-bold px-4 py-2 rounded-lg shrink-0">
               Kirim
             </button>
           </form>
         </div>
       </div>
 
-      <div class="sm:hidden px-4 py-3 bg-[#141821] border-t border-white/10 flex items-center justify-between gap-3 shrink-0 safe-bottom">
+      <div
+        class="sm:hidden px-4 py-3 bg-[#141821] border-t border-white/10 flex items-center justify-between gap-3 shrink-0 safe-bottom">
         <div>
           <div class="text-[10px] text-slate-400 uppercase font-bold">Harga</div>
           <div id="detailMobilePrice" class="text-base font-black text-cyan-400">Rp 0</div>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="toggleDetailWishlist()" class="w-10 h-10 rounded-xl bg-[#222731] border border-white/10 flex items-center justify-center text-slate-200">
+          <button onclick="toggleDetailWishlist()"
+            class="w-10 h-10 rounded-xl bg-[#222731] border border-white/10 flex items-center justify-center text-slate-200">
             <i data-lucide="heart" class="w-4 h-4"></i>
           </button>
-          <a
-            id="detailWaBtnMobile"
-            href="#"
-            target="_blank"
-            rel="noopener"
-            class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-lg"
-          >
+          <a id="detailWaBtnMobile" href="#" target="_blank" rel="noopener"
+            class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-lg">
             <i data-lucide="message-circle" class="w-4 h-4"></i>
             <span>Order WhatsApp</span>
           </a>
@@ -579,59 +626,49 @@
 
   <!-- MODAL 2: ADMIN LOGIN -->
   <div id="loginModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-0 sm:p-4">
-    <div class="mobile-bottom-sheet bg-[#191E28] border border-white/15 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+    <div
+      class="mobile-bottom-sheet bg-[#191E28] border border-white/15 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-5 py-4 bg-[#141821] border-b border-white/10 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <img src="./assets/logo.jpeg" alt="Logo" class="w-7 h-7 rounded-lg object-cover" />
           <h3 class="font-extrabold text-sm text-white uppercase tracking-wide">Login Dashboard Admin</h3>
         </div>
-        <button onclick="closeLoginModal()" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-400 hover:text-white">
+        <button onclick="closeLoginModal()"
+          class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-400 hover:text-white">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
       <div class="p-5 sm:p-6 space-y-4">
-        <div id="loginModeInfo" class="bg-blue-500/10 border border-blue-500/25 rounded-xl p-3 text-xs text-blue-200 leading-relaxed">
-          Khusus Admin <strong>Fazz Gaming Store</strong> untuk memposting stok akun baru, mengubah status Ready/Terjual, dan mengatur profil toko.
+        <div id="loginModeInfo"
+          class="bg-blue-500/10 border border-blue-500/25 rounded-xl p-3 text-xs text-blue-200 leading-relaxed">
+          Khusus Admin <strong>Fazz Gaming Store</strong> untuk memposting stok akun baru, mengubah status
+          Ready/Terjual, dan mengatur profil toko.
         </div>
 
         <form id="adminLoginForm" onsubmit="handleAdminLoginSubmit(event)" class="space-y-3.5">
           <div>
             <label class="block text-xs font-bold text-slate-300 mb-1">Email Admin</label>
-            <input
-              id="loginEmail"
-              type="email"
-              required
-              value="admin@fazzgaming.com"
-              placeholder="admin@fazzgaming.com"
-              class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none"
-            />
+            <input id="loginEmail" type="email" required value="admin@fazzgaming.com" placeholder="admin@fazzgaming.com"
+              class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-300 mb-1">Password</label>
-            <input
-              id="loginPassword"
-              type="password"
-              required
-              value="admin123"
-              placeholder="••••••••"
-              class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none"
-            />
+            <input id="loginPassword" type="password" required value="admin123" placeholder="••••••••"
+              class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
           </div>
 
           <p id="loginErrorMsg" class="hidden text-xs text-rose-400 font-semibold"></p>
 
-          <button type="submit" class="w-full bg-[#1D6CE0] hover:bg-[#1759BD] text-white font-extrabold text-sm py-3 rounded-xl shadow-lg shadow-blue-600/25 transition-all">
+          <button type="submit"
+            class="w-full bg-[#1D6CE0] hover:bg-[#1759BD] text-white font-extrabold text-sm py-3 rounded-xl shadow-lg shadow-blue-600/25 transition-all">
             Masuk ke Dashboard
           </button>
         </form>
 
         <div id="demoQuickLoginBox" class="pt-2 border-t border-white/10 space-y-2">
-          <button
-            type="button"
-            onclick="instantDemoLogin()"
-            class="w-full bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2"
-          >
+          <button type="button" onclick="instantDemoLogin()"
+            class="w-full bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2">
             <i data-lucide="zap" class="w-4 h-4"></i>
             <span>Masuk Instan (Mode Demo Lokal VS Code)</span>
           </button>
@@ -641,9 +678,12 @@
   </div>
 
   <!-- MODAL 3: ADMIN DASHBOARD -->
-  <div id="adminModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="mobile-bottom-sheet bg-[#191E28] border border-white/15 w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-      <div class="px-4 sm:px-6 py-4 bg-[#141821] border-b border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0">
+  <div id="adminModal"
+    class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-0 sm:p-4 overflow-y-auto">
+    <div
+      class="mobile-bottom-sheet bg-[#191E28] border border-white/15 w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div
+        class="px-4 sm:px-6 py-4 bg-[#141821] border-b border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3">
           <img src="./assets/logo.jpeg" alt="Admin" class="w-9 h-9 rounded-xl object-cover border border-cyan-400/40" />
           <div>
@@ -652,26 +692,32 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="adminLogout()" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5">
+          <button onclick="adminLogout()"
+            class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
             <span>Keluar</span>
           </button>
-          <button onclick="closeAdminModal()" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white">
+          <button onclick="closeAdminModal()"
+            class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
 
-      <div class="px-4 sm:px-6 bg-[#161B24] border-b border-white/10 flex items-center gap-4 overflow-x-auto no-scrollbar shrink-0">
-        <button onclick="switchAdminTab('create')" data-admin-tab="create" class="admin-tab-btn py-3 text-xs font-extrabold text-white border-b-2 border-[#1D6CE0] whitespace-nowrap flex items-center gap-1.5">
+      <div
+        class="px-4 sm:px-6 bg-[#161B24] border-b border-white/10 flex items-center gap-4 overflow-x-auto no-scrollbar shrink-0">
+        <button onclick="switchAdminTab('create')" data-admin-tab="create"
+          class="admin-tab-btn py-3 text-xs font-extrabold text-white border-b-2 border-[#1D6CE0] whitespace-nowrap flex items-center gap-1.5">
           <i data-lucide="plus-circle" class="w-4 h-4 text-cyan-400"></i>
           <span id="adminFormTabTitle">Posting Akun Baru</span>
         </button>
-        <button onclick="switchAdminTab('manage')" data-admin-tab="manage" class="admin-tab-btn py-3 text-xs font-bold text-slate-400 hover:text-white border-b-2 border-transparent whitespace-nowrap flex items-center gap-1.5">
+        <button onclick="switchAdminTab('manage')" data-admin-tab="manage"
+          class="admin-tab-btn py-3 text-xs font-bold text-slate-400 hover:text-white border-b-2 border-transparent whitespace-nowrap flex items-center gap-1.5">
           <i data-lucide="layers" class="w-4 h-4"></i>
           <span>Kelola Stok (<span id="adminTabStockCount">0</span>)</span>
         </button>
-        <button onclick="switchAdminTab('settings')" data-admin-tab="settings" class="admin-tab-btn py-3 text-xs font-bold text-slate-400 hover:text-white border-b-2 border-transparent whitespace-nowrap flex items-center gap-1.5">
+        <button onclick="switchAdminTab('settings')" data-admin-tab="settings"
+          class="admin-tab-btn py-3 text-xs font-bold text-slate-400 hover:text-white border-b-2 border-transparent whitespace-nowrap flex items-center gap-1.5">
           <i data-lucide="settings" class="w-4 h-4"></i>
           <span>Pengaturan Toko</span>
         </button>
@@ -685,12 +731,15 @@
 
             <div class="md:col-span-2">
               <label class="block text-xs font-bold text-slate-300 mb-1">Judul Postingan Akun *</label>
-              <input id="postTitleInput" type="text" required placeholder="Contoh: MLBB Mythical Immortal 120★ | 450 Skin | Collector & Legend" class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
+              <input id="postTitleInput" type="text" required
+                placeholder="Contoh: MLBB Mythical Immortal 120★ | 450 Skin | Collector & Legend"
+                class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
             </div>
 
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1">Kategori Game *</label>
-              <select id="postGameInput" class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none">
+              <select id="postGameInput"
+                class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none">
                 <option value="Mobile Legends">Mobile Legends</option>
                 <option value="Clash of Clans">Clash of Clans</option>
                 <option value="Free Fire">Free Fire</option>
@@ -703,14 +752,16 @@
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-300 mb-1">Platform</label>
-                <select id="postPlatformInput" class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none">
+                <select id="postPlatformInput"
+                  class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none">
                   <option value="Mobile Game">Mobile Game</option>
                   <option value="PC Game">PC Game</option>
                 </select>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-300 mb-1">Status Stok</label>
-                <select id="postStatusInput" class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none">
+                <select id="postStatusInput"
+                  class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none">
                   <option value="READY">READY (Tersedia)</option>
                   <option value="SOLD">TERJUAL (Sold Out)</option>
                 </select>
@@ -719,47 +770,53 @@
 
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1">Harga Jual (Rp) *</label>
-              <input id="postPriceInput" type="number" required min="1000" step="1000" placeholder="350000" class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
+              <input id="postPriceInput" type="number" required min="1000" step="1000" placeholder="350000"
+                class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
             </div>
 
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1">Harga Coret / Sebelum Diskon (Opsional)</label>
-              <input id="postOldPriceInput" type="number" min="0" step="1000" placeholder="500000" class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
+              <input id="postOldPriceInput" type="number" min="0" step="1000" placeholder="500000"
+                class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
             </div>
 
             <div class="md:col-span-2">
-              <label class="block text-xs font-bold text-slate-300 mb-1">Spesifikasi Utama (Pisahkan dengan koma) *</label>
-              <input id="postSpecsInput" type="text" required placeholder="Contoh: TH 16 Max, Hero 95/95/70/45, 14 Scenery, Login Supercell ID" class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
+              <label class="block text-xs font-bold text-slate-300 mb-1">Spesifikasi Utama (Pisahkan dengan koma)
+                *</label>
+              <input id="postSpecsInput" type="text" required
+                placeholder="Contoh: TH 16 Max, Hero 95/95/70/45, 14 Scenery, Login Supercell ID"
+                class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
             </div>
 
             <div class="md:col-span-2 flex items-center gap-2.5">
               <input id="postSultanInput" type="checkbox" class="w-4 h-4 rounded accent-[#1D6CE0]" />
-              <label for="postSultanInput" class="text-xs font-bold text-amber-300">Tandai sebagai "Akun Sultan / High-End"</label>
+              <label for="postSultanInput" class="text-xs font-bold text-amber-300">Tandai sebagai "Akun Sultan /
+                High-End"</label>
             </div>
 
             <div class="md:col-span-2">
-              <label class="block text-xs font-bold text-slate-300 mb-1">Upload Screenshot Akun (Maks. 4 Gambar, Otomatis Dikompres)</label>
-              <input
-                id="postImagesFileInput"
-                type="file"
-                accept="image/*"
-                multiple
+              <label class="block text-xs font-bold text-slate-300 mb-1">Upload Screenshot Akun (Maks. 4 Gambar,
+                Otomatis Dikompres)</label>
+              <input id="postImagesFileInput" type="file" accept="image/*" multiple
                 onchange="handleImageFilesUpload(event)"
-                class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#1D6CE0] file:text-white hover:file:bg-[#1759BD] bg-[#12161E] rounded-xl border border-white/15 p-1.5"
-              />
+                class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#1D6CE0] file:text-white hover:file:bg-[#1759BD] bg-[#12161E] rounded-xl border border-white/15 p-1.5" />
               <div id="uploadPreviewGrid" class="grid grid-cols-4 gap-2.5 mt-2.5"></div>
             </div>
 
             <div class="md:col-span-2">
               <label class="block text-xs font-bold text-slate-300 mb-1">Deskripsi Lengkap Artikel *</label>
-              <textarea id="postDescInput" rows="4" required placeholder="Tulis rincian lengkap skin, emblem, hero, login via apa, status minus/no minus, dan garansi..." class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none"></textarea>
+              <textarea id="postDescInput" rows="4" required
+                placeholder="Tulis rincian lengkap skin, emblem, hero, login via apa, status minus/no minus, dan garansi..."
+                class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none"></textarea>
             </div>
 
             <div class="md:col-span-2 flex flex-wrap items-center justify-end gap-2.5 pt-2">
-              <button type="button" onclick="resetPostForm()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300">
+              <button type="button" onclick="resetPostForm()"
+                class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300">
                 Reset Form
               </button>
-              <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#1D6CE0] hover:bg-[#1759BD] text-white text-xs font-extrabold shadow-lg shadow-blue-600/25 flex items-center gap-2">
+              <button type="submit"
+                class="px-6 py-2.5 rounded-xl bg-[#1D6CE0] hover:bg-[#1759BD] text-white text-xs font-extrabold shadow-lg shadow-blue-600/25 flex items-center gap-2">
                 <i data-lucide="send" class="w-4 h-4"></i>
                 <span id="savePostBtnText">Publikasikan Postingan</span>
               </button>
@@ -770,14 +827,11 @@
         <!-- TAB 2: MANAGE POSTS -->
         <div id="adminTabManage" class="hidden space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <input
-              id="adminManageSearch"
-              type="text"
-              oninput="renderAdminPostsList()"
+            <input id="adminManageSearch" type="text" oninput="renderAdminPostsList()"
               placeholder="Cari postingan di dashboard..."
-              class="w-full sm:max-w-xs bg-[#12161E] text-xs text-white px-3.5 py-2 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none"
-            />
-            <span class="text-xs text-slate-400">Klik badge status untuk ubah <strong>READY / TERJUAL</strong> secara instan.</span>
+              class="w-full sm:max-w-xs bg-[#12161E] text-xs text-white px-3.5 py-2 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
+            <span class="text-xs text-slate-400">Klik badge status untuk ubah <strong>READY / TERJUAL</strong> secara
+              instan.</span>
           </div>
 
           <div id="adminPostsList" class="space-y-3"></div>
@@ -788,22 +842,27 @@
           <form onsubmit="saveStoreSettings(event)" class="space-y-4">
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1">Nomor WhatsApp Admin (Format: 628...)</label>
-              <input id="settingWaInput" type="text" required placeholder="6281234567890" class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none font-mono" />
-              <p class="text-[11px] text-slate-400 mt-1">Gunakan awalan 62 tanpa tanda + atau spasi (contoh: 6281234567890).</p>
+              <input id="settingWaInput" type="text" required placeholder="6281234567890"
+                class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none font-mono" />
+              <p class="text-[11px] text-slate-400 mt-1">Gunakan awalan 62 tanpa tanda + atau spasi (contoh:
+                6281234567890).</p>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1">Nama Toko</label>
-              <input id="settingNameInput" type="text" required value="FAZZ GAMING" class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
+              <input id="settingNameInput" type="text" required value="FAZZ GAMING"
+                class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1">Status Operasional Toko</label>
-              <select id="settingStatusInput" class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none">
+              <select id="settingStatusInput"
+                class="w-full bg-[#12161E] text-sm text-white px-3.5 py-2.5 rounded-xl border border-white/15 focus:border-[#1D6CE0] focus:outline-none">
                 <option value="Buka • Fast Respon 24 Jam">Buka • Fast Respon 24 Jam</option>
                 <option value="Online • Siap Proses Order">Online • Siap Proses Order</option>
                 <option value="Slow Respon (Sedang Istirahat)">Slow Respon (Sedang Istirahat)</option>
               </select>
             </div>
-            <button type="submit" class="bg-[#1D6CE0] hover:bg-[#1759BD] text-white text-xs font-extrabold px-5 py-2.5 rounded-xl">
+            <button type="submit"
+              class="bg-[#1D6CE0] hover:bg-[#1759BD] text-white text-xs font-extrabold px-5 py-2.5 rounded-xl">
               Simpan Pengaturan Toko
             </button>
           </form>
@@ -820,17 +879,52 @@
           <i data-lucide="heart" class="w-4 h-4 text-rose-400"></i>
           <h3 class="font-extrabold text-sm text-white">Akun Tersimpan (Wishlist)</h3>
         </div>
-        <button onclick="closeWishlistDrawer()" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300">
+        <button onclick="closeWishlistDrawer()"
+          class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
       <div id="wishlistItemsContainer" class="p-4 flex-1 overflow-y-auto space-y-3"></div>
     </div>
   </div>
+  <!-- LIVE PURCHASE TICKER -->
+  <div id="liveTickerWrapper" class="fixed bottom-20 md:bottom-6 left-4 z-40 max-w-[310px] sm:max-w-sm">
+    <div id="liveTickerCard"
+      class="ticker-hidden bg-[#191E28]/95 backdrop-blur-md border border-cyan-400/35 hover:border-cyan-400/70 rounded-2xl p-3 shadow-2xl shadow-black/60 flex items-center gap-3 cursor-pointer group">
+      <div class="relative shrink-0">
+        <img id="tickerThumbImg" src="./assets/logo.jpeg" alt="Akun"
+          class="w-12 h-12 rounded-xl object-cover border border-white/15 bg-[#12161E]" />
+        <span
+          class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-[#191E28] flex items-center justify-center">
+          <i data-lucide="zap" class="w-2.5 h-2.5 text-[#052e16]"></i>
+        </span>
+      </div>
 
+      <div onclick="openTickerTargetPost()" class="flex-1 min-w-0">
+        <div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+          <span id="tickerBadgeText">BARU SAJA TERJUAL</span>
+        </div>
+        <p id="tickerMainText"
+          class="text-xs font-bold text-white truncate mt-0.5 group-hover:text-cyan-300 transition-colors">
+          MLBB Mythical Immortal 115★
+        </p>
+        <p id="tickerSubText" class="text-[11px] text-slate-400 truncate">
+          Buyer dari Jakarta • Baru saja
+        </p>
+      </div>
+
+      <button onclick="dismissLiveTicker(event)" aria-label="Tutup notifikasi"
+        class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white flex items-center justify-center shrink-0">
+        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </div>
   <!-- TOAST NOTIFICATION -->
-  <div id="toastBox" class="fixed bottom-20 md:bottom-6 right-4 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-3">
-    <div id="toastContent" class="bg-[#222731] border border-cyan-400/40 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5">
+  <div id="toastBox"
+    class="fixed bottom-20 md:bottom-6 right-4 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-3">
+    <div id="toastContent"
+      class="bg-[#222731] border border-cyan-400/40 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5">
       <i data-lucide="check-circle-2" class="w-4 h-4 text-cyan-400"></i>
       <span id="toastMessage">Berhasil!</span>
     </div>
@@ -843,4 +937,6 @@
   <script src="./js/firebase-config.js"></script>
   <script src="./js/app.js"></script>
 </body>
+
 </html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

@@ -595,11 +595,10 @@ function renderGridCards(posts) {
 
             <!-- Status Badge -->
             <div class="absolute top-3 left-3 flex items-center gap-1.5">
-              ${
-                isReady
-                  ? '<span class="badge-ready-pulse px-2.5 py-1 rounded-md bg-emerald-500 text-[#052e16] text-[10px] font-black uppercase tracking-wider">READY</span>'
-                  : '<span class="px-2.5 py-1 rounded-md bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider">TERJUAL</span>'
-              }
+              ${isReady
+        ? '<span class="badge-ready-pulse px-2.5 py-1 rounded-md bg-emerald-500 text-[#052e16] text-[10px] font-black uppercase tracking-wider">READY</span>'
+        : '<span class="px-2.5 py-1 rounded-md bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider">TERJUAL</span>'
+      }
               ${post.isSultan ? '<span class="px-2 py-1 rounded-md bg-amber-400 text-[#1c1917] text-[10px] font-black uppercase">SULTAN</span>' : ''}
             </div>
 
@@ -665,11 +664,10 @@ function renderBloggerPosts(posts) {
         <div onclick="openDetailModal('${post.id}')" class="sm:w-64 aspect-video sm:aspect-[4/3] rounded-xl overflow-hidden bg-[#141821] relative shrink-0 cursor-pointer">
           <img src="${thumb}" alt="${escapeHtml(post.title)}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
           <div class="absolute top-2.5 left-2.5">
-            ${
-              isReady
-                ? '<span class="px-2 py-0.5 rounded bg-emerald-500 text-[#052e16] text-[10px] font-black uppercase">READY</span>'
-                : '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black uppercase">TERJUAL</span>'
-            }
+            ${isReady
+        ? '<span class="px-2 py-0.5 rounded bg-emerald-500 text-[#052e16] text-[10px] font-black uppercase">READY</span>'
+        : '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black uppercase">TERJUAL</span>'
+      }
           </div>
         </div>
 
@@ -734,11 +732,10 @@ function renderBloggerSidebar() {
       return `
         <button
           onclick="toggleGamePosterFilter('${g.name}')"
-          class="text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${
-            active
-              ? 'bg-[#1D6CE0] text-white border-blue-400'
-              : 'bg-[#161B24] text-slate-300 border-white/10 hover:border-cyan-400/50'
-          }"
+          class="text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${active
+          ? 'bg-[#1D6CE0] text-white border-blue-400'
+          : 'bg-[#161B24] text-slate-300 border-white/10 hover:border-cyan-400/50'
+        }"
         >
           ${g.name} <span class="text-[10px] opacity-75">(${count})</span>
         </button>
@@ -1141,8 +1138,8 @@ async function saveAccountPost(e) {
     state.uploadedImagesBuffer.length > 0
       ? state.uploadedImagesBuffer
       : existing && existing.images
-      ? existing.images
-      : [makeAccountThumbSvg(game, specs.slice(0, 2).join(' • '), '#1d4ed8', '#312e81')];
+        ? existing.images
+        : [makeAccountThumbSvg(game, specs.slice(0, 2).join(' • '), '#1d4ed8', '#312e81')];
 
   const postPayload = {
     id: editId || `FZZ-${Math.floor(100 + Math.random() * 900)}`,
@@ -1282,11 +1279,10 @@ function renderAdminPostsList() {
         <div class="flex items-center gap-2 shrink-0 justify-end">
           <button
             onclick="togglePostStatusQuick('${p.id}')"
-            class="px-3 py-1.5 rounded-lg text-[11px] font-black uppercase transition-colors ${
-              isReady
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30'
-                : 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30'
-            }"
+            class="px-3 py-1.5 rounded-lg text-[11px] font-black uppercase transition-colors ${isReady
+        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30'
+        : 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30'
+      }"
           >
             ${isReady ? 'READY' : 'TERJUAL'}
           </button>
@@ -1370,3 +1366,173 @@ function showToast(msg) {
     box.classList.add('opacity-0', 'translate-y-3');
   }, 2800);
 }
+// ==========================================================================
+// LIVE PURCHASE TICKER ENGINE
+// ==========================================================================
+const TICKER_CITIES = [
+  'Jakarta', 'Bandung', 'Surabaya', 'Medan', 'Makassar',
+  'Tangerang', 'Bekasi', 'Semarang', 'Yogyakarta', 'Denpasar'
+];
+
+const TICKER_ACTIONS = [
+  { badge: 'BARU SAJA TERJUAL', verb: 'Dibeli buyer dari', color: 'text-emerald-400' },
+  { badge: 'TRANSAKSI SUKSES', verb: 'Serah terima akun ke', color: 'text-cyan-400' },
+  { badge: 'DIMINATI PEMBELI', verb: 'Disimpan ke wishlist oleh user', color: 'text-amber-400' },
+  { badge: 'SEDANG DICEK', verb: 'Sedang ditanyakan via WA dari', color: 'text-blue-400' }
+];
+
+let tickerCurrentPostId = null;
+let tickerDismissed = false;
+let tickerLoopTimer = null;
+
+function initLivePurchaseTicker() {
+  // Muncul pertama kali 3.5 detik setelah halaman terbuka
+  setTimeout(() => {
+    if (!tickerDismissed) triggerNextTicker();
+  }, 3500);
+}
+
+function triggerNextTicker() {
+  if (tickerDismissed || !state.posts || state.posts.length === 0) return;
+
+  const card = document.getElementById('liveTickerCard');
+  if (!card) return;
+
+  // Pilih akun dan aktivitas secara acak
+  const post = state.posts[Math.floor(Math.random() * state.posts.length)];
+  const action = TICKER_ACTIONS[Math.floor(Math.random() * TICKER_ACTIONS.length)];
+  const city = TICKER_CITIES[Math.floor(Math.random() * TICKER_CITIES.length)];
+  const minsAgo = Math.floor(1 + Math.random() * 14);
+
+  tickerCurrentPostId = post.id;
+
+  const thumbEl = document.getElementById('tickerThumbImg');
+  const badgeEl = document.getElementById('tickerBadgeText');
+  const mainEl = document.getElementById('tickerMainText');
+  const subEl = document.getElementById('tickerSubText');
+
+  if (thumbEl) thumbEl.src = (post.images && post.images[0]) || './assets/logo.jpeg';
+  if (badgeEl) {
+    badgeEl.textContent = action.badge;
+    badgeEl.className = action.color;
+  }
+  if (mainEl) mainEl.textContent = `${post.game} • ${post.title}`;
+  if (subEl) subEl.textContent = `${action.verb} ${city} • ${minsAgo} menit lalu`;
+
+  // Tampilkan notifikasi
+  card.classList.remove('ticker-hidden');
+  card.classList.add('ticker-visible');
+
+  // Sembunyikan otomatis setelah 5.5 detik, lalu jadwalkan notifikasi berikutnya
+  setTimeout(() => {
+    card.classList.remove('ticker-visible');
+    card.classList.add('ticker-hidden');
+
+    tickerLoopTimer = setTimeout(() => {
+      triggerNextTicker();
+    }, 6500);
+  }, 5500);
+}
+
+function openTickerTargetPost() {
+  if (tickerCurrentPostId) {
+    openDetailModal(tickerCurrentPostId);
+  }
+}
+
+function dismissLiveTicker(e) {
+  if (e) e.stopPropagation();
+  tickerDismissed = true;
+  if (tickerLoopTimer) clearTimeout(tickerLoopTimer);
+  const card = document.getElementById('liveTickerCard');
+  if (card) {
+    card.classList.remove('ticker-visible');
+    card.classList.add('ticker-hidden');
+  }
+}
+
+// Jalankan otomatis saat DOM siap
+document.addEventListener('DOMContentLoaded', initLivePurchaseTicker);
+// ==========================================================================
+// 3D CARD TILT & NEON SHIMMER ENGINE
+// ==========================================================================
+const TILT_MAX_ANGLE = 7.5; // derajat kemiringan maksimal
+let tiltBound = false;
+
+function refreshTiltCards() {
+  const cards = document.querySelectorAll('.game-poster-card, .account-card');
+  cards.forEach((card) => {
+    card.classList.add('tilt-card');
+  });
+
+  if (tiltBound) return;
+  tiltBound = true;
+
+  const isDesktopPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!isDesktopPointer) return;
+
+  document.addEventListener('mousemove', (e) => {
+    const card = e.target.closest('.tilt-card');
+
+    document.querySelectorAll('.tilt-card.is-tilting').forEach((activeCard) => {
+      if (activeCard !== card) {
+        resetTiltCard(activeCard);
+      }
+    });
+
+    if (!card) return;
+
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const relX = (e.clientX - rect.left) / rect.width;
+    const relY = (e.clientY - rect.top) / rect.height;
+
+    const clampedX = Math.max(0, Math.min(1, relX));
+    const clampedY = Math.max(0, Math.min(1, relY));
+
+    const rotateY = (clampedX - 0.5) * (TILT_MAX_ANGLE * 2);
+    const rotateX = (0.5 - clampedY) * (TILT_MAX_ANGLE * 2);
+
+    card.style.setProperty('--tilt-rx', `${rotateX.toFixed(2)}deg`);
+    card.style.setProperty('--tilt-ry', `${rotateY.toFixed(2)}deg`);
+    card.style.setProperty('--shimmer-x', `${(clampedX * 100).toFixed(1)}%`);
+    card.style.setProperty('--shimmer-y', `${(clampedY * 100).toFixed(1)}%`);
+    card.style.setProperty('--shimmer-opacity', '1');
+    card.classList.add('is-tilting');
+  });
+
+  document.addEventListener('mouseleave', () => {
+    document.querySelectorAll('.tilt-card.is-tilting').forEach((card) => {
+      resetTiltCard(card);
+    });
+  });
+}
+
+function resetTiltCard(card) {
+  card.classList.remove('is-tilting');
+  card.style.setProperty('--tilt-rx', '0deg');
+  card.style.setProperty('--tilt-ry', '0deg');
+  card.style.setProperty('--shimmer-opacity', '0');
+}
+
+// Sinkronkan setiap kali katalog atau poster game dirender ulang
+const _origRenderAllCatalogViews = typeof renderAllCatalogViews === 'function' ? renderAllCatalogViews : null;
+if (_origRenderAllCatalogViews) {
+  renderAllCatalogViews = function (...args) {
+    const res = _origRenderAllCatalogViews.apply(this, args);
+    refreshTiltCards();
+    return res;
+  };
+}
+
+const _origRenderGamePosters = typeof renderGamePosters === 'function' ? renderGamePosters : null;
+if (_origRenderGamePosters) {
+  renderGamePosters = function (...args) {
+    const res = _origRenderGamePosters.apply(this, args);
+    refreshTiltCards();
+    return res;
+  };
+}
+
+document.addEventListener('DOMContentLoaded', refreshTiltCards);
