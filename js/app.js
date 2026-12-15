@@ -246,6 +246,24 @@ function setCommentFeedback(message, isError = false) {
   feedback.classList.toggle('text-slate-400', !isError);
 }
 
+function describeCommentError(error) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
+  if (code === '42P01' || code === 'PGRST205') {
+    return 'Tabel customer_comments belum tersedia. Jalankan SQL di proyek Supabase yang sesuai.';
+  }
+  if (code === '42501' || /row.level security|permission denied/i.test(message)) {
+    return 'Supabase menolak izin komentar. Periksa aturan RLS dan GRANT pada customer_comments.';
+  }
+  if (/api.?key|jwt|unauthorized|invalid key/i.test(message) || code === '401') {
+    return 'Koneksi ditolak. Periksa Project URL dan publishable key Supabase.';
+  }
+  if (/fetch|network|failed to load/i.test(message)) {
+    return 'Tidak bisa menghubungi Supabase. Periksa koneksi dan Project URL.';
+  }
+  return `Komentar gagal dikirim${code ? ` (${code})` : ''}. Periksa konfigurasi Supabase.`;
+}
+
 async function loadPostComments(postId) {
   const version = (commentLoadVersions.get(postId) || 0) + 1;
   commentLoadVersions.set(postId, version);
@@ -936,10 +954,11 @@ async function submitPostComment(e) {
     if (state.activeDetailId === postId) {
       showToast('Komentar berhasil dikirim!');
       if (!loaded) setCommentFeedback('Komentar terkirim, tetapi daftar gagal dimuat. Buka kembali detail akun.', true);
+      else setCommentFeedback('Komentar berhasil disimpan ke Supabase.');
     }
   } catch (error) {
     console.error('Gagal mengirim komentar Supabase:', error);
-    if (state.activeDetailId === postId) setCommentFeedback('Komentar gagal dikirim. Coba lagi nanti.', true);
+    if (state.activeDetailId === postId) setCommentFeedback(describeCommentError(error), true);
   } finally {
     button.disabled = false;
   }

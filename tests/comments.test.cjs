@@ -57,3 +57,11 @@ test('keeps the draft when Supabase rejects an insert', async () => {
   assert.match(element('commentFeedback').textContent, /gagal dikirim/);
   assert.equal(button.disabled, false);
 });
+
+test('explains common Supabase errors', () => {
+  const { context } = setup({});
+  assert.match(context.describeCommentError({ code: '42501' }), /RLS/);
+  assert.match(context.describeCommentError({ code: 'PGRST205' }), /customer_comments/);
+  assert.match(context.describeCommentError({ message: 'Invalid API key' }), /publishable key/);
+  assert.match(context.describeCommentError({ message: 'Failed to fetch' }), /menghubungi/);
+});
