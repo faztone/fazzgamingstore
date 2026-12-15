@@ -10,6 +10,7 @@ const emailHash = (email) => crypto.createHash('sha256').update(email.trim().toL
 
 async function bootstrap() {
   if (!allowedHashes.size) throw new Error('Admin allowlist is empty.');
+  console.log('Checking Firebase Authentication users.');
   const found = new Map();
   let pageToken;
   do {
@@ -25,6 +26,7 @@ async function bootstrap() {
     throw new Error('One or more authorized Firebase Auth accounts are missing or disabled. No rules were deployed.');
   }
   const expected = new Set(found.values());
+  console.log('Checking Firestore admin records and collections.');
   const admins = await db.collection('admins').get();
   if (admins.docs.some((doc) => doc.data().enabled === true && doc.data().policyVersion === 2 && !expected.has(doc.id))) {
     throw new Error('An unexpected policy-version-2 admin exists. Review admin access before deployment.');
@@ -40,6 +42,7 @@ async function bootstrap() {
       role: 'admin', enabled: true, policyVersion: 2, updatedAt: FieldValue.serverTimestamp()
     }, { merge: true });
   }
+  console.log('Writing authorized admin records.');
   await batch.commit();
   console.log(`Provisioned ${expected.size} authorized admin accounts.`);
 }
