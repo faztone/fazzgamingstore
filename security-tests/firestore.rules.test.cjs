@@ -65,6 +65,41 @@ test('QRIS configuration is admin-only and orders require an enabled method', as
   await assertFails(setDoc(doc(guest, 'orders', 'Q3'), { ...order(), paymentMethod: 'qris' }));
 });
 
+test('tracking stays private and a completed buyer can submit one review', async () => {
+  const guest = env.unauthenticatedContext().firestore();
+  const admin = env.authenticatedContext('admin').firestore();
+  const token = 'a'.repeat(64);
+  const id = 'ABCDEFGHIJKLMNOPQRST';
+  const tracking = {
+    orderId: id, postId: 'A1', postTitle: account.title, game: account.game, price: account.price,
+    status: 'new', createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  };
+  const batch = writeBatch(guest);
+  batch.set(doc(guest, 'orders', id), { ...order(), trackingToken: token });
+  batch.set(doc(guest, 'order_tracking', token), tracking);
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(doc(guest, 'order_tracking', token)));
+  await assertFails(getDocs(collection(guest, 'order_tracking')));
+  await assertFails(getDoc(doc(guest, 'orders', id)));
+  await assertFails(updateDoc(doc(guest, 'order_tracking', token), { status: 'completed' }));
+  await assertFails(setDoc(doc(guest, 'reviews', id), { postId: 'A1', rating: 5, text: 'Bagus', createdAt: serverTimestamp() }));
+  for (const status of ['processing', 'completed']) {
+    const update = writeBatch(admin);
+    update.update(doc(admin, 'orders', id), { status, updatedAt: serverTimestamp() });
+    update.update(doc(admin, 'order_tracking', token), { status, updatedAt: serverTimestamp() });
+    if (status === 'completed') {
+      update.update(doc(admin, 'accounts', 'A1'), { status: 'SOLD' });
+      update.set(doc(admin, 'public_activity', id), activity());
+    }
+    await assertSucceeds(update.commit());
+  }
+  const review = writeBatch(guest);
+  review.set(doc(guest, 'review_claims', token), { orderId: id, createdAt: serverTimestamp() });
+  review.set(doc(guest, 'reviews', id), { postId: 'A1', rating: 5, text: 'Bagus', createdAt: serverTimestamp() });
+  await assertSucceeds(review.commit());
+  await assertFails(setDoc(doc(guest, 'review_claims', token), { orderId: id, createdAt: serverTimestamp() }));
+});
+
 test('completion requires atomic stock and public activity updates without customer data', async () => {
   const admin = env.authenticatedContext('admin').firestore();
   const guest = env.unauthenticatedContext().firestore();

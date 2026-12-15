@@ -7,7 +7,7 @@ function setup() {
   const elements = new Map();
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
-      value: '', textContent: '', innerHTML: '', disabled: false,
+      value: '', textContent: '', innerHTML: '', disabled: false, dataset: {},
       classList: { add() {}, remove() {}, toggle() {} }
     });
     return elements.get(id);
@@ -15,11 +15,19 @@ function setup() {
   const writes = [];
   const context = vm.createContext({
     window: {}, document: { addEventListener() {}, getElementById: element },
+    crypto: require('node:crypto').webcrypto,
     firebase: { firestore: { FieldValue: { serverTimestamp: () => 'server-time' } } },
     console: { error() {}, warn() {} }, Date, Map, setTimeout, clearTimeout,
-    db: { collection(name) { return { async add(data) { writes.push({ name, data }); } }; } }
+    db: {
+      collection(name) { return { doc(id) { return { name, id: id || 'ABCDEFGHIJKLMNOPQRST' }; } }; },
+      batch() { return {
+        set(ref, data) { writes.push({ name: ref.name, data }); },
+        async commit() {}
+      }; }
+    }
   });
   vm.runInContext(fs.readFileSync('js/app.js', 'utf8'), context);
+  vm.runInContext(fs.readFileSync('js/customer-tools.js', 'utf8'), context);
   vm.runInContext(`
     fbDb = db; state.isFirebaseLive = true; state.activeDetailId = 'A1';
     state.posts = [{ id: 'A1', title: 'Akun', game: 'Free Fire', price: 100000, status: 'READY' }];

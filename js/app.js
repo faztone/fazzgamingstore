@@ -842,6 +842,7 @@ function resetAllFilters() {
     sort: 'newest'
   };
   const input = document.getElementById('searchInput');
+  document.getElementById('advancedFilters')?.reset?.();
   if (input) input.value = '';
   const clearBtn = document.getElementById('clearSearchBtn');
   if (clearBtn) clearBtn.classList.add('hidden');
@@ -877,6 +878,9 @@ function setViewMode(mode) {
 
 function getFilteredPosts() {
   let list = [...state.posts];
+  if (Number.isFinite(state.filters.minPrice)) list = list.filter((p) => Number(p.price) >= state.filters.minPrice);
+  if (Number.isFinite(state.filters.maxPrice)) list = list.filter((p) => Number(p.price) <= state.filters.maxPrice);
+  if (state.filters.spec) list = list.filter((p) => (p.specs || []).some((s) => String(s).toLowerCase() === state.filters.spec));
 
   if (state.filters.platformTab === 'Mobile Game' || state.filters.platformTab === 'PC Game') {
     list = list.filter((p) => p.platform === state.filters.platformTab);
@@ -922,6 +926,8 @@ function getFilteredPosts() {
 // RENDER CATALOG (GRID + BLOGGER FEED + SIDEBAR)
 // ==========================================================================
 function renderAllCatalogViews() {
+  if (typeof refreshSpecOptions === 'function') refreshSpecOptions();
+  if (typeof renderAdminStats === 'function') renderAdminStats();
   const filtered = getFilteredPosts();
   const countBadge = document.getElementById('postCountBadge');
   const filterChip = document.getElementById('activeFilterChip');
@@ -1147,6 +1153,7 @@ function openDetailModal(postId) {
   if (!post) return;
 
   state.activeDetailId = postId;
+  if (typeof loadBuyerReviews === 'function') void loadBuyerReviews(postId);
   post.views = (post.views || 0) + 1;
   persistLocalPosts();
 
@@ -1220,6 +1227,8 @@ function openOrderForm() {
   document.getElementById('customerOrderForm').classList.remove('hidden');
   document.getElementById('orderFeedback').textContent = '';
   document.getElementById('orderQrisPanel').classList.add('hidden');
+  document.getElementById('orderHistoryButton').classList.add('hidden');
+  document.getElementById('orderCopyTracking').classList.add('hidden');
   document.getElementById('orderPaymentNotice').classList.toggle('hidden', !hasActiveQris(qrisPayment));
   const link = document.getElementById('orderWhatsappLink');
   link.href = buildOrderWhatsappUrl(post);
@@ -1260,7 +1269,7 @@ async function submitCustomerOrder(event) {
   feedback.textContent = 'Mengirim pengajuan...';
   const selectedQris = hasActiveQris(qrisPayment) ? qrisPayment : null;
   try {
-    const orderRef = await fbDb.collection('orders').add({
+    const orderRef = await createTrackedOrder({
       postId: post.id, postTitle: post.title, game: post.game, price: post.price,
       customerName, whatsapp, status: 'new',
       ...(selectedQris ? { paymentMethod: 'qris' } : {}),
@@ -1270,6 +1279,11 @@ async function submitCustomerOrder(event) {
     feedback.textContent = 'Pengajuan berhasil dikirim. Kamu bisa lanjut menghubungi admin lewat WhatsApp.';
     const whatsappLink = document.getElementById('orderWhatsappLink');
     whatsappLink.href = buildOrderWhatsappUrl(post, orderRef?.id || '', !!selectedQris);
+    rememberOrderToken(orderRef.token);
+    document.getElementById('orderHistoryButton').classList.remove('hidden');
+    const copyTracking = document.getElementById('orderCopyTracking');
+    copyTracking.dataset.token = orderRef.token;
+    copyTracking.classList.remove('hidden');
     if (selectedQris) showOrderQris(selectedQris, post.price);
   } catch (error) {
     console.error('Order submission failed:', error);
@@ -1536,14 +1550,16 @@ function openAdminModal() {
 
 function closeAdminModal() {
   stopAdminOrders();
+  if (typeof stopAdminStats === 'function') stopAdminStats();
   document.getElementById('adminModal').classList.add('hidden');
   document.body.style.overflow = '';
 }
 
 function switchAdminTab(tab) {
-  const tabs = ['create', 'manage', 'comments', 'orders', 'settings'];
+  const tabs = ['create', 'manage', 'comments', 'orders', 'settings', 'stats', 'reviews'];
   if (!tabs.includes(tab)) return;
   if (tab !== 'orders') stopAdminOrders();
+  if (tab !== 'stats' && typeof stopAdminStats === 'function') stopAdminStats();
   document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
     const active = btn.dataset.adminTab === tab;
     btn.classList.toggle('is-active', active);
@@ -1559,6 +1575,8 @@ function switchAdminTab(tab) {
   if (tab === 'comments') void loadAdminComments();
   if (tab === 'orders') void loadAdminOrders();
   if (tab === 'settings') renderQrisSettings();
+  if (tab === 'stats') startAdminStats();
+  if (tab === 'reviews') void loadAdminReviews();
 }
 
 async function loadAdminComments() {
@@ -1672,6 +1690,9 @@ async function updateAdminOrderStatus(orderId, status) {
       }
       const timestamp = firebase.firestore.FieldValue.serverTimestamp();
       tx.update(orderRef, { status, updatedAt: timestamp });
+      if (order.trackingToken) {
+        tx.update(fbDb.collection('order_tracking').doc(order.trackingToken), { status, updatedAt: timestamp });
+      }
       if (status === 'completed') {
         tx.update(accountRef, { status: 'SOLD' });
         tx.set(fbDb.collection('public_activity').doc(orderId), {

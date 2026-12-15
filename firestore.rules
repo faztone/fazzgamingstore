@@ -13,11 +13,13 @@ service cloud.firestore {
         get(/databases/$(database)/documents/settings/store).data.securityVersion == 2;
     }
 
-    function validOrder() {
+    function validOrder(id) {
       let d = request.resource.data;
       let account = get(/databases/$(database)/documents/accounts/$(d.postId)).data;
       return d.keys().hasAll(['postId', 'postTitle', 'game', 'price', 'customerName', 'whatsapp', 'status', 'createdAt']) &&
-        d.keys().hasOnly(['postId', 'postTitle', 'game', 'price', 'customerName', 'whatsapp', 'status', 'createdAt', 'paymentMethod']) &&
+        d.keys().hasOnly(['postId', 'postTitle', 'game', 'price', 'customerName', 'whatsapp', 'status', 'createdAt', 'paymentMethod', 'trackingToken']) &&
+        (!('trackingToken' in d) || (d.trackingToken is string && d.trackingToken.matches('^[a-f0-9]{64}$') &&
+          getAfter(/databases/$(database)/documents/order_tracking/$(d.trackingToken)).data.orderId == id)) &&
         (!('paymentMethod' in d) || (d.paymentMethod == 'qris' &&
           get(/databases/$(database)/documents/payment_methods/qris).data.enabled == true)) &&
         d.postId is string && d.postId.matches('^[A-Za-z0-9_-]{1,100}$') &&
@@ -33,6 +35,9 @@ service cloud.firestore {
       let after = request.resource.data;
       return after.diff(before).affectedKeys().hasOnly(['status', 'updatedAt']) &&
         after.updatedAt == request.time &&
+        (!('trackingToken' in before) ||
+          (getAfter(/databases/$(database)/documents/order_tracking/$(before.trackingToken)).data.status == after.status &&
+           getAfter(/databases/$(database)/documents/order_tracking/$(before.trackingToken)).data.updatedAt == request.time)) &&
         ((before.status == 'new' && after.status in ['processing', 'cancelled']) ||
          (before.status == 'processing' && after.status == 'cancelled') ||
          (before.status == 'processing' && after.status == 'completed' &&
@@ -50,6 +55,36 @@ service cloud.firestore {
         before.status == 'processing' && after.status == 'completed' &&
         d.postId == after.postId && d.postTitle == after.postTitle && d.game == after.game &&
         d.kind == 'completed' && d.createdAt == request.time;
+    }
+
+    function validTrackingCreate(token) {
+      let d = request.resource.data;
+      let order = getAfter(/databases/$(database)/documents/orders/$(d.orderId)).data;
+      return token.matches('^[a-f0-9]{64}$') && d.orderId is string && d.orderId.matches('^[A-Za-z0-9]{20}$') &&
+        d.keys().hasAll(['orderId', 'postId', 'postTitle', 'game', 'price', 'status', 'createdAt', 'updatedAt']) &&
+        d.keys().hasOnly(['orderId', 'postId', 'postTitle', 'game', 'price', 'status', 'createdAt', 'updatedAt']) &&
+        order.trackingToken == token && order.status == 'new' && order.createdAt == request.time &&
+        d.postId == order.postId && d.postTitle == order.postTitle && d.game == order.game && d.price == order.price &&
+        d.status == 'new' && d.createdAt == request.time && d.updatedAt == request.time;
+    }
+
+    function validTrackingUpdate(token) {
+      let d = request.resource.data;
+      let order = getAfter(/databases/$(database)/documents/orders/$(resource.data.orderId)).data;
+      return d.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        order.trackingToken == token && order.updatedAt == request.time &&
+        d.status == order.status && d.updatedAt == request.time;
+    }
+
+    function validReview(id) {
+      let d = request.resource.data;
+      let order = get(/databases/$(database)/documents/orders/$(id)).data;
+      let claim = getAfter(/databases/$(database)/documents/review_claims/$(order.trackingToken)).data;
+      return d.keys().hasAll(['postId', 'rating', 'text', 'createdAt']) &&
+        d.keys().hasOnly(['postId', 'rating', 'text', 'createdAt']) &&
+        order.status == 'completed' && d.postId == order.postId && claim.orderId == id && claim.createdAt == request.time &&
+        d.rating is int && d.rating >= 1 && d.rating <= 5 &&
+        d.text is string && d.text.size() > 0 && d.text.size() <= 500 && d.createdAt == request.time;
     }
 
     match /admins/{uid} {
@@ -81,10 +116,36 @@ service cloud.firestore {
     }
 
     match /orders/{id} {
-      allow create: if ordersEnabled() && validOrder();
+      allow create: if ordersEnabled() && validOrder(id);
       allow read: if isAdmin();
       allow update: if isAdmin() && validOrderUpdate(id);
       allow delete: if false;
+    }
+
+    match /order_tracking/{token} {
+      allow get: if token.matches('^[a-f0-9]{64}$');
+      allow list, delete: if false;
+      allow create: if ordersEnabled() && validTrackingCreate(token);
+      allow update: if isAdmin() && validTrackingUpdate(token);
+    }
+
+    match /review_claims/{token} {
+      allow get: if token.matches('^[a-f0-9]{64}$');
+      allow list, update, delete: if false;
+      allow create: if token.matches('^[a-f0-9]{64}$') &&
+        request.resource.data.keys().hasOnly(['orderId', 'createdAt']) &&
+        request.resource.data.orderId is string && request.resource.data.orderId.matches('^[A-Za-z0-9]{20}$') &&
+        request.resource.data.createdAt == request.time &&
+        get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.trackingToken == token &&
+        get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == 'completed' &&
+        getAfter(/databases/$(database)/documents/reviews/$(request.resource.data.orderId)).data.createdAt == request.time;
+    }
+
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if validReview(id);
+      allow update: if false;
+      allow delete: if isAdmin();
     }
 
     match /public_activity/{id} {

@@ -47,7 +47,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="./css/style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/storefront.css?v=7" />
+  <link rel="stylesheet" href="./css/storefront.css?v=8" />
 </head>
 
 <body class="bg-[#12161E] text-slate-100 antialiased selection:bg-[#1D6CE0] selection:text-white">
@@ -67,6 +67,7 @@
       <a href="#katalogSection" data-nav="katalogSection"><i data-lucide="layers-3"></i><span>Katalog</span></a>
       <span class="rail-divider"></span>
       <button onclick="openWishlistDrawer()"><i data-lucide="heart"></i><span>Wishlist</span></button>
+      <button onclick="openOrderHistory()"><i data-lucide="history"></i><span>Order Saya</span></button>
       <a href="#caraOrderSection" data-nav="caraOrderSection"><i data-lucide="clipboard-list"></i><span>Cara Order</span></a>
     </nav>
   </aside>
@@ -86,6 +87,7 @@
           <button id="clearSearchBtn" onclick="clearSearch()" class="hidden" aria-label="Hapus pencarian"><i data-lucide="x"></i></button>
         </div>
         <button class="header-wishlist" onclick="openWishlistDrawer()" aria-label="Buka wishlist"><i data-lucide="heart"></i><span id="navWishlistCount">0</span></button>
+        <button class="header-wishlist" onclick="openOrderHistory()" aria-label="Riwayat order" title="Order Saya"><i data-lucide="history"></i></button>
         <span id="engineModeBadge" class="engine-badge">Local Demo Mode</span>
       </div>
     </div>
@@ -230,6 +232,13 @@
         </div>
       </div>
 
+      <form id="advancedFilters" class="advanced-filters" onsubmit="applyAdvancedFilters(event)">
+        <label>Harga minimum <input id="filterMinPrice" type="number" min="0" step="1" placeholder="Rp 0" /></label>
+        <label>Harga maksimum <input id="filterMaxPrice" type="number" min="0" step="1" placeholder="Tanpa batas" /></label>
+        <label>Spesifikasi <select id="filterSpec"><option value="">Semua spesifikasi</option></select></label>
+        <button type="submit" class="admin-primary">Terapkan</button>
+        <button type="button" class="admin-secondary" onclick="resetAdvancedFilters()">Reset</button>
+      </form>
       <!-- Mode A: Grid Katalog -->
       <div id="catalogGridContainer"
         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
@@ -407,7 +416,7 @@
   <!-- MOBILE BOTTOM NAVIGATION BAR -->
   <nav
     class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#161B24]/95 backdrop-blur-md border-t border-white/10 safe-bottom">
-    <div class="grid grid-cols-4 h-14 text-[11px] font-bold">
+    <div class="grid grid-cols-5 h-14 text-[11px] font-bold">
       <button onclick="resetAllFilters(); scrollToSection('beranda')"
         class="flex flex-col items-center justify-center gap-1 text-white">
         <i data-lucide="home" class="w-4 h-4 text-cyan-400"></i>
@@ -431,6 +440,7 @@
         <i data-lucide="clipboard-list" class="w-4 h-4"></i>
         <span>Cara Order</span>
       </a>
+      <button onclick="openOrderHistory()" class="flex flex-col items-center justify-center gap-1 text-slate-300"><i data-lucide="history" class="w-4 h-4"></i><span>Order Saya</span></button>
     </div>
   </nav>
 
@@ -515,6 +525,11 @@
           <p id="detailDesc" class="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line"></p>
         </div>
 
+        <section class="review-section">
+          <h3>Rating & ulasan pembeli</h3>
+          <div id="detailBuyerReviews" role="status">Memuat ulasan...</div>
+        </section>
+
         <div class="bg-[#141821] border border-white/[0.07] rounded-xl p-4 sm:p-5 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
@@ -561,6 +576,14 @@
     </div>
   </div>
 
+  <div id="orderHistoryModal" class="hidden fixed inset-0 modal-backdrop flex items-center justify-center p-4" style="z-index:65">
+    <section class="order-dialog" role="dialog" aria-modal="true" aria-labelledby="historyHeading">
+      <div class="order-dialog-header"><h2 id="historyHeading">Order Saya</h2><button type="button" onclick="closeOrderHistory()" aria-label="Tutup">×</button></div>
+      <p>Riwayat tersimpan di perangkat ini. Simpan tautan pelacakan untuk membuka order di perangkat lain.</p>
+      <div id="orderHistoryList" role="status"></div>
+    </section>
+  </div>
+
   <div id="orderModal" class="hidden fixed inset-0 modal-backdrop flex items-center justify-center p-4" style="z-index:60">
     <div class="order-dialog" role="dialog" aria-modal="true" aria-labelledby="orderHeading">
       <div class="order-dialog-header">
@@ -576,6 +599,8 @@
         <button type="submit" id="submitOrderBtn">Kirim pengajuan</button>
       </form>
       <p id="orderFeedback" role="status" aria-live="polite"></p>
+      <button id="orderHistoryButton" type="button" class="hidden admin-secondary" onclick="closeOrderForm(); openOrderHistory()">Lihat progres order</button>
+      <button id="orderCopyTracking" type="button" class="hidden admin-secondary" onclick="copyTrackingLink(this.dataset.token)">Salin tautan pribadi</button>
       <section id="orderQrisPanel" class="order-qris hidden" aria-label="Pembayaran QRIS">
         <h3>Bayar dengan QRIS</h3>
         <p id="orderQrisAmount"></p>
@@ -681,6 +706,8 @@
         <button onclick="switchAdminTab('comments')" data-admin-tab="comments" class="admin-tab-btn">
           <i data-lucide="messages-square"></i><span>Komentar</span>
         </button>
+        <button onclick="switchAdminTab('stats')" data-admin-tab="stats" class="admin-tab-btn"><i data-lucide="chart-column"></i><span>Statistik</span></button>
+        <button onclick="switchAdminTab('reviews')" data-admin-tab="reviews" class="admin-tab-btn"><i data-lucide="star"></i><span>Ulasan</span></button>
         <button onclick="switchAdminTab('orders')" data-admin-tab="orders" class="admin-tab-btn">
           <i data-lucide="clipboard-list"></i><span>Order</span>
         </button>
@@ -692,6 +719,14 @@
       </div>
 
       <div class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6">
+        <div id="adminTabStats" class="hidden space-y-4">
+          <div class="admin-section-heading"><div><h2>Statistik toko</h2><p>Ringkasan stok dan order yang tercatat.</p></div></div>
+          <div id="adminStatsContent" role="status">Memuat statistik...</div>
+        </div>
+        <div id="adminTabReviews" class="hidden space-y-4">
+          <div class="admin-section-heading"><div><h2>Ulasan pembeli</h2><p>Kelola ulasan yang dikirim pembeli.</p></div></div>
+          <div id="adminReviewsList" role="status"></div>
+        </div>
         <!-- TAB 1: CREATE / EDIT POST -->
         <div id="adminTabCreate" class="space-y-4">
           <div class="admin-section-heading">
@@ -951,7 +986,8 @@
   <script src="./js/firebase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./js/supabase-config.js?v=20261215-2"></script>
-  <script src="./js/app.js?v=20261215-qris"></script>
+  <script src="./js/app.js?v=20261215-customer-tools"></script>
+  <script src="./js/customer-tools.js?v=20261215-1"></script>
 </body>
 
 </html>
