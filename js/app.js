@@ -65,25 +65,25 @@ const GAME_CATALOG_META = [
 
 const HERO_SLIDES = [
   {
-    tag: 'FAZZ GAME MARKET',
-    title: 'Temukan akun game favoritmu',
-    subtitle: 'Jelajahi stok akun pilihan, cek spesifikasi, dan hubungi admin langsung lewat WhatsApp.',
-    ribbon: 'KATALOG AKUN GAME',
-    art: 'mobile-legends'
+    tag: 'GAME SPOTLIGHT',
+    title: 'Mobile Legends',
+    subtitle: 'Jelajahi akun Mobile Legends, cek koleksi skin dan rank sebelum memilih.',
+    ribbon: 'MOBA',
+    game: 'Mobile Legends',
   },
   {
-    tag: 'GAME LIBRARY',
-    title: 'Banyak game, satu katalog',
-    subtitle: 'Pilih game yang kamu mainkan dan temukan akun yang cocok dengan kebutuhanmu.',
-    ribbon: 'JELAJAHI GAME',
-    art: 'genshin-impact'
+    tag: 'GAME SPOTLIGHT',
+    title: 'Genshin Impact',
+    subtitle: 'Temukan akun dengan karakter dan progres yang sesuai pilihanmu.',
+    ribbon: 'OPEN WORLD',
+    game: 'Genshin Impact',
   },
   {
-    tag: 'FAZZ GAMING STORE',
-    title: 'Cek stok sebelum order',
-    subtitle: 'Lihat status, harga, dan detail akun sebelum menghubungi admin.',
-    ribbon: 'PILIHAN AKUN',
-    art: 'clash-of-clans'
+    tag: 'GAME SPOTLIGHT',
+    title: 'Clash of Clans',
+    subtitle: 'Cek Town Hall, hero, dan detail akun yang tersedia di katalog.',
+    ribbon: 'STRATEGY',
+    game: 'Clash of Clans',
   }
 ];
 
@@ -460,16 +460,35 @@ function applyStoreSettingsToUI() {
 // HERO SLIDER LOGIC
 // ==========================================================================
 let heroTimer = null;
+let heroUserPaused = false;
+const heroPauseReasons = new Set();
+const HERO_INTERVAL = 7000;
 
 function startHeroAutoSlide() {
-  if (heroTimer) clearInterval(heroTimer);
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  heroTimer = setInterval(() => {
-    nextHeroSlide();
-  }, 6000);
+  if (heroTimer) clearTimeout(heroTimer);
+  heroTimer = null;
+  if (document.documentElement.classList.contains('admin-page')) return;
+  const hero = document.querySelector('.hero-section');
+  if (!hero) return;
+  hero.classList.remove('is-playing');
+  const playing = !heroUserPaused && !heroPauseReasons.size && !document.hidden;
+  if (playing) {
+    void hero.offsetWidth;
+    hero.classList.add('is-playing');
+    heroTimer = setTimeout(() => {
+      goToHeroSlide(state.heroSlideIndex + 1, false);
+      startHeroAutoSlide();
+    }, HERO_INTERVAL);
+  }
+  const button = document.getElementById('heroPauseBtn');
+  if (button) {
+    button.textContent = heroUserPaused ? 'Putar' : 'Jeda';
+    button.setAttribute('aria-label', heroUserPaused ? 'Putar banner otomatis' : 'Jeda banner otomatis');
+    button.setAttribute('aria-pressed', String(heroUserPaused));
+  }
 }
 
-function goToHeroSlide(index) {
+function goToHeroSlide(index, restart = true) {
   state.heroSlideIndex = (index + HERO_SLIDES.length) % HERO_SLIDES.length;
   const slide = HERO_SLIDES[state.heroSlideIndex];
 
@@ -480,14 +499,19 @@ function goToHeroSlide(index) {
   const banner = document.getElementById('heroBanner');
   if (banner) {
     banner.dataset.slide = String(state.heroSlideIndex);
-    banner.style.setProperty('--hero-image', `url('./assets/logos/${slide.art}.webp')`);
   }
+  document.querySelectorAll('[data-slide-image]').forEach((image) => {
+    image.classList.toggle('is-active', Number(image.dataset.slideImage) === state.heroSlideIndex);
+  });
+  document.getElementById('heroImageLink').setAttribute('aria-label', `Lihat stok ${slide.game}`);
+  document.getElementById('heroCounter').textContent = `0${state.heroSlideIndex + 1} / 0${HERO_SLIDES.length}`;
 
   const dots = document.getElementById('heroDots').children;
   for (let i = 0; i < dots.length; i++) {
     dots[i].classList.toggle('is-active', i === state.heroSlideIndex);
     dots[i].setAttribute('aria-pressed', String(i === state.heroSlideIndex));
   }
+  if (restart) startHeroAutoSlide();
 }
 
 function nextHeroSlide() {
@@ -496,6 +520,64 @@ function nextHeroSlide() {
 
 function prevHeroSlide() {
   goToHeroSlide(state.heroSlideIndex - 1);
+}
+
+function toggleHeroPlayback() {
+  heroUserPaused = !heroUserPaused;
+  if (!heroUserPaused) heroPauseReasons.delete('focus');
+  startHeroAutoSlide();
+}
+
+function openHeroCatalog() {
+  const game = HERO_SLIDES[state.heroSlideIndex].game;
+  resetAllFilters();
+  state.filters.game = game;
+  renderAllCatalogViews();
+  scrollToSection('katalogSection');
+}
+
+function initHeroInteractions() {
+  if (document.documentElement.classList.contains('admin-page')) return;
+  const hero = document.querySelector('.hero-section');
+  const frame = document.querySelector('.hero-frame');
+  if (!hero || !frame) return;
+  heroUserPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pause = (reason) => { heroPauseReasons.add(reason); startHeroAutoSlide(); };
+  const resume = (reason) => { heroPauseReasons.delete(reason); startHeroAutoSlide(); };
+  frame.addEventListener('mouseenter', () => pause('hover'));
+  frame.addEventListener('mouseleave', () => resume('hover'));
+  hero.addEventListener('focusin', () => pause('focus'));
+  hero.addEventListener('focusout', (event) => {
+    if (!hero.contains(event.relatedTarget)) resume('focus');
+  });
+  hero.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      if (event.key === 'ArrowLeft') prevHeroSlide();
+      else nextHeroSlide();
+    }
+  });
+  let touchStart = null;
+  frame.addEventListener('touchstart', (event) => {
+    const touch = event.changedTouches[0];
+    touchStart = { x: touch.clientX, y: touch.clientY };
+    pause('touch');
+  }, { passive: true });
+  frame.addEventListener('touchend', (event) => {
+    if (touchStart) {
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - touchStart.x;
+      const dy = touch.clientY - touchStart.y;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) nextHeroSlide();
+        else prevHeroSlide();
+      }
+    }
+    touchStart = null;
+    resume('touch');
+  }, { passive: true });
+  frame.addEventListener('touchcancel', () => { touchStart = null; resume('touch'); }, { passive: true });
+  document.addEventListener('visibilitychange', startHeroAutoSlide);
 }
 
 // ==========================================================================
@@ -526,6 +608,7 @@ function renderGamePosters() {
         <span class="game-art"><img src="${gameArtwork(game.name)}" alt="" loading="lazy" /></span>
         <span class="game-card-name">${escapeHtml(game.name)}</span>
         <span class="game-card-meta">${count} stok ready</span>
+        <span class="game-card-action">Lihat stok ↗</span>
       </button>`;
   }).join('');
 }
@@ -562,14 +645,7 @@ function renderFeaturedProducts() {
 }
 
 function initStoreNavigation() {
-  const hero = document.querySelector('.hero-section');
-  const pauseHero = () => { if (heroTimer) clearInterval(heroTimer); };
-  hero?.addEventListener('mouseenter', pauseHero);
-  hero?.addEventListener('mouseleave', startHeroAutoSlide);
-  hero?.addEventListener('focusin', pauseHero);
-  hero?.addEventListener('focusout', (event) => {
-    if (!hero.contains(event.relatedTarget)) startHeroAutoSlide();
-  });
+  initHeroInteractions();
   const featured = document.getElementById('featuredProducts');
   featured?.addEventListener('click', (event) => {
     const button = event.target.closest('[data-feature-id]');

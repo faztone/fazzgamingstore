@@ -47,7 +47,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="./css/style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/storefront.css?v=4" />
+  <link rel="stylesheet" href="./css/storefront.css?v=5" />
 </head>
 
 <body class="bg-[#12161E] text-slate-100 antialiased selection:bg-[#1D6CE0] selection:text-white">
@@ -94,30 +94,44 @@
   <!-- MAIN CONTENT CONTAINER -->
   <main id="beranda" class="store-main">
 
-    <section class="hero-section" aria-label="Sorotan Fazz Gaming Store">
+    <section class="hero-section" aria-label="Sorotan Fazz Gaming Store" aria-roledescription="carousel">
       <div class="hero-frame">
         <div id="heroBanner" class="store-hero" data-slide="0">
-          <div class="hero-art" aria-hidden="true"></div>
+          <div class="hero-art" aria-hidden="true">
+            <img class="hero-slide-image is-active" data-slide-image="0" src="./assets/hero/mobile-legends.webp" alt="" fetchpriority="high" />
+            <img class="hero-slide-image" data-slide-image="1" src="./assets/hero/genshin-impact.webp" alt="" />
+            <img class="hero-slide-image" data-slide-image="2" src="./assets/hero/clash-of-clans.webp" alt="" />
+          </div>
           <div class="hero-shade" aria-hidden="true"></div>
           <div class="hero-copy">
-            <span class="hero-kicker" id="heroSlideTag"><span class="kicker-dot"></span> FAZZ GAME MARKET</span>
-            <h1 id="heroSlideTitle">Temukan akun game favoritmu</h1>
-            <p id="heroSlideSubtitle">Jelajahi stok akun pilihan, cek spesifikasi, dan hubungi admin langsung lewat WhatsApp.</p>
+            <span class="hero-kicker" id="heroSlideTag">GAME SPOTLIGHT</span>
+            <h1 id="heroSlideTitle">Mobile Legends</h1>
+            <p id="heroSlideSubtitle">Jelajahi akun Mobile Legends, cek koleksi skin dan rank sebelum memilih.</p>
             <div class="hero-actions">
-              <button class="hero-cta" onclick="scrollToSection('katalogSection')">Jelajahi katalog <i data-lucide="arrow-up-right"></i></button>
-              <span class="hero-caption" id="heroRibbonLabel">KATALOG AKUN GAME</span>
+              <button class="hero-cta" onclick="openHeroCatalog()">Lihat stok game <i data-lucide="arrow-up-right"></i></button>
+              <span class="hero-caption" id="heroRibbonLabel">MOBA</span>
             </div>
           </div>
-          <span class="hero-watermark" aria-hidden="true">FAZZ / 01</span>
+          <button id="heroImageLink" class="hero-image-link" type="button" onclick="openHeroCatalog()" aria-label="Lihat stok Mobile Legends">
+            <span>Lihat game <i data-lucide="arrow-up-right"></i></span>
+          </button>
+          <span class="hero-watermark" id="heroCounter" aria-hidden="true">01 / 03</span>
         </div>
       </div>
       <div class="hero-controls">
-        <div id="heroDots" class="hero-dots">
-          <button onclick="goToHeroSlide(0)" class="is-active" aria-label="Banner 1"></button>
-          <button onclick="goToHeroSlide(1)" aria-label="Banner 2"></button>
-          <button onclick="goToHeroSlide(2)" aria-label="Banner 3"></button>
+        <div id="heroDots" class="hero-thumbnails" aria-label="Pilih banner">
+          <button type="button" onclick="goToHeroSlide(0)" class="hero-thumb is-active" aria-pressed="true">
+            <img src="./assets/hero/mobile-legends.webp" alt="" /><span>Mobile Legends</span><i class="hero-progress"></i>
+          </button>
+          <button type="button" onclick="goToHeroSlide(1)" class="hero-thumb" aria-pressed="false">
+            <img src="./assets/hero/genshin-impact.webp" alt="" /><span>Genshin Impact</span><i class="hero-progress"></i>
+          </button>
+          <button type="button" onclick="goToHeroSlide(2)" class="hero-thumb" aria-pressed="false">
+            <img src="./assets/hero/clash-of-clans.webp" alt="" /><span>Clash of Clans</span><i class="hero-progress"></i>
+          </button>
         </div>
         <div class="hero-arrows">
+          <button id="heroPauseBtn" type="button" onclick="toggleHeroPlayback()" aria-label="Jeda banner otomatis" aria-pressed="false">Jeda</button>
           <button onclick="prevHeroSlide()" aria-label="Banner sebelumnya"><i data-lucide="chevron-left"></i></button>
           <button onclick="nextHeroSlide()" aria-label="Banner berikutnya"><i data-lucide="chevron-right"></i></button>
         </div>
@@ -912,7 +926,7 @@
   <script src="./js/firebase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./js/supabase-config.js?v=20261215-2"></script>
-  <script src="./js/app.js?v=20261215-catalog-recovery"></script>
+  <script src="./js/app.js?v=20261215-artwork-carousel"></script>
 </body>
 
 </html>
