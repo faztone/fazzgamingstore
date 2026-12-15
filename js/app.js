@@ -222,12 +222,20 @@ let state = {
 
 let fbAuth = null;
 let fbDb = null;
+let adminAuthMessage = '';
+let adminAuthVersion = 0;
 let commentsClient = null;
 const commentLoadVersions = new Map();
 let localPostBackup = [];
 let catalogLoadState = 'loading';
 const selectedRecoveryIds = new Set();
 const importedRecoveryIds = new Set();
+
+async function verifyAdminAccess(user) {
+  if (!fbDb || !user) return false;
+  const snapshot = await fbDb.collection('admins').doc(user.uid).get({ source: 'server' });
+  return snapshot.exists && snapshot.data().enabled === true && snapshot.data().policyVersion === 2;
+}
 
 function isLocalDemoHost() {
   return ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) || window.location.protocol === 'file:';
@@ -403,8 +411,22 @@ function initFirebaseIfConfigured() {
     }
     if (demoBox) demoBox.classList.add('hidden');
 
-    fbAuth.onAuthStateChanged((user) => {
-      state.currentUser = user ? { email: user.email, uid: user.uid } : null;
+    fbAuth.onAuthStateChanged(async (user) => {
+      const version = ++adminAuthVersion;
+      let allowed = false;
+      try {
+        allowed = user ? await verifyAdminAccess(user) : false;
+      } catch (error) {
+        console.error('Admin authorization unavailable:', error);
+        adminAuthMessage = 'Izin admin belum dapat diperiksa. Periksa koneksi lalu coba lagi.';
+      }
+      if (version !== adminAuthVersion) return;
+      state.currentUser = allowed ? { email: user.email, uid: user.uid } : null;
+      if (user && !allowed) {
+        if (!adminAuthMessage) adminAuthMessage = 'Akun ini tidak memiliki akses admin.';
+        await fbAuth.signOut();
+        return;
+      }
       updateAdminNavUI();
       if (document.documentElement.classList.contains('admin-page')) {
         if (user) {
@@ -440,6 +462,12 @@ function initFirebaseIfConfigured() {
         state.settings = { ...state.settings, ...doc.data() };
         applyStoreSettingsToUI();
       }
+    });
+    fbDb.collection('public_activity').orderBy('createdAt', 'desc').limit(12).onSnapshot((snap) => {
+      publicActivity = snap.docs.map((doc) => doc.data()).filter((event) =>
+        event.kind === 'completed' && postTimestamp(event.createdAt) > 0);
+    }, () => {
+      publicActivity = [];
     });
   } catch (e) {
     console.warn('Firebase fallback to Local Demo Mode:', e);
@@ -1100,7 +1128,7 @@ function openOrderForm() {
   link.href = buildOrderWhatsappUrl(post);
   link.classList.remove('hidden');
   document.getElementById('orderPostSummary').textContent = `${post.title} · ${formatRupiah(post.price)}`;
-  if (!state.isFirebaseLive || state.settings.ordersEnabled !== true) {
+  if (!state.isFirebaseLive || state.settings.ordersEnabled !== true || state.settings.securityVersion !== 2) {
     document.getElementById('customerOrderForm').classList.add('hidden');
     document.getElementById('orderFeedback').textContent = 'Pengajuan online belum diaktifkan. Hubungi admin lewat WhatsApp.';
   }
@@ -1127,7 +1155,7 @@ async function submitCustomerOrder(event) {
     feedback.textContent = 'Isi nama dan nomor WhatsApp dengan awalan 62.';
     return;
   }
-  if (!state.isFirebaseLive || !fbDb || state.settings.ordersEnabled !== true) {
+  if (!state.isFirebaseLive || !fbDb || state.settings.ordersEnabled !== true || state.settings.securityVersion !== 2) {
     feedback.textContent = 'Pengajuan online belum tersedia. Hubungi admin lewat WhatsApp.';
     return;
   }
@@ -1318,7 +1346,9 @@ function handleAdminNavClick() {
 }
 
 function openLoginModal() {
-  document.getElementById('loginErrorMsg').classList.add('hidden');
+  const error = document.getElementById('loginErrorMsg');
+  error.textContent = adminAuthMessage;
+  error.classList.toggle('hidden', !adminAuthMessage);
   document.getElementById('loginModal').classList.remove('hidden');
   if (window.lucide) lucide.createIcons();
 }
@@ -1333,10 +1363,16 @@ async function handleAdminLoginSubmit(e) {
   const password = document.getElementById('loginPassword').value;
   const errEl = document.getElementById('loginErrorMsg');
   errEl.classList.add('hidden');
+  adminAuthMessage = '';
 
   if (state.isFirebaseLive && fbAuth) {
     try {
       const cred = await fbAuth.signInWithEmailAndPassword(email, password);
+      if (!await verifyAdminAccess(cred.user)) {
+        adminAuthMessage = 'Akun ini tidak memiliki akses admin.';
+        await fbAuth.signOut();
+        throw new Error(adminAuthMessage);
+      }
       state.currentUser = { email: cred.user.email, uid: cred.user.uid };
       updateAdminNavUI();
       closeLoginModal();
@@ -1363,6 +1399,7 @@ function instantDemoLogin() {
 }
 
 async function adminLogout() {
+  adminAuthMessage = '';
   if (state.isFirebaseLive && fbAuth) {
     await fbAuth.signOut();
   }
@@ -1396,6 +1433,7 @@ function openAdminModal() {
 }
 
 function closeAdminModal() {
+  stopAdminOrders();
   document.getElementById('adminModal').classList.add('hidden');
   document.body.style.overflow = '';
 }
@@ -1403,6 +1441,7 @@ function closeAdminModal() {
 function switchAdminTab(tab) {
   const tabs = ['create', 'manage', 'comments', 'orders', 'settings'];
   if (!tabs.includes(tab)) return;
+  if (tab !== 'orders') stopAdminOrders();
   document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
     const active = btn.dataset.adminTab === tab;
     btn.classList.toggle('is-active', active);
@@ -1451,16 +1490,29 @@ const ORDER_STATUS_LABELS = {
   new: 'Baru', processing: 'Diproses', completed: 'Selesai', cancelled: 'Dibatalkan'
 };
 
-async function loadAdminOrders() {
+const ORDER_TRANSITIONS = {
+  new: ['processing', 'cancelled'], processing: ['completed', 'cancelled'], completed: [], cancelled: []
+};
+let adminOrdersUnsubscribe = null;
+
+function stopAdminOrders() {
+  if (adminOrdersUnsubscribe) adminOrdersUnsubscribe();
+  adminOrdersUnsubscribe = null;
+}
+
+function loadAdminOrders() {
+  stopAdminOrders();
   const container = document.getElementById('adminOrdersList');
   container.textContent = 'Memuat order...';
-  if (state.settings.ordersEnabled !== true) {
-    container.textContent = 'Order online belum diaktifkan. Ikuti panduan docs/ADMIN_SETUP.md di GitHub.';
+  if (state.settings.ordersEnabled !== true || state.settings.securityVersion !== 2) {
+    container.textContent = 'Order online menunggu aktivasi keamanan Firestore.';
     return;
   }
-  try {
-    if (!fbDb || !state.currentUser) throw new Error('Firebase belum terhubung');
-    const snap = await fbDb.collection('orders').orderBy('createdAt', 'desc').limit(100).get();
+  if (!fbDb || !state.currentUser) {
+    container.textContent = 'Login admin diperlukan untuk melihat order.';
+    return;
+  }
+  adminOrdersUnsubscribe = fbDb.collection('orders').orderBy('createdAt', 'desc').limit(100).onSnapshot((snap) => {
     if (snap.empty) {
       container.textContent = 'Belum ada pengajuan order.';
       return;
@@ -1468,35 +1520,67 @@ async function loadAdminOrders() {
     container.innerHTML = snap.docs.map((doc) => {
       const order = doc.data();
       const date = order.createdAt?.toDate ? order.createdAt.toDate().toLocaleString('id-ID') : 'Baru saja';
+      const choices = [order.status, ...(ORDER_TRANSITIONS[order.status] || [])];
+      const phone = String(order.whatsapp || '').replace(/[^0-9]/g, '');
       return `<article class="admin-record">
         <div class="admin-record-meta">${escapeHtml(date)} · ${escapeHtml(order.postId)}</div>
         <strong>${escapeHtml(order.postTitle)}</strong>
         <p>${escapeHtml(order.customerName)} · ${escapeHtml(order.whatsapp)} · ${formatRupiah(order.price)}</p>
+        ${/^62[0-9]{8,13}$/.test(phone) ? `<a class="admin-secondary" href="https://wa.me/${phone}" target="_blank" rel="noopener noreferrer">Hubungi WhatsApp</a>` : ''}
         <label class="admin-order-status">Status
           <select data-order-id="${escapeHtml(doc.id)}" onchange="updateAdminOrderStatus(this.dataset.orderId, this.value)">
-            ${Object.entries(ORDER_STATUS_LABELS).map(([key, label]) =>
-              `<option value="${key}" ${order.status === key ? 'selected' : ''}>${label}</option>`).join('')}
+            ${choices.map((key) =>
+              `<option value="${key}" ${order.status === key ? 'selected' : ''}>${ORDER_STATUS_LABELS[key] || 'Status tidak dikenal'}</option>`).join('')}
           </select>
         </label>
       </article>`;
     }).join('');
-  } catch (error) {
+  }, (error) => {
     console.error('Admin orders unavailable:', error);
     container.textContent = 'Order gagal dimuat. Periksa izin Firestore dan pengaturan admin.';
-  }
+  });
 }
 
 async function updateAdminOrderStatus(orderId, status) {
   if (!fbDb || !state.currentUser || !Object.hasOwn(ORDER_STATUS_LABELS, status)) return;
+  if (status === 'completed' && !confirm('Pastikan pembayaran dan serah terima sudah selesai. Stok akan ditandai terjual. Lanjutkan?')) {
+    loadAdminOrders();
+    return;
+  }
+  if (status === 'cancelled' && !confirm('Batalkan order ini?')) {
+    loadAdminOrders();
+    return;
+  }
   try {
-    await fbDb.collection('orders').doc(orderId).update({
-      status, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    await fbDb.runTransaction(async (tx) => {
+      const orderRef = fbDb.collection('orders').doc(orderId);
+      const snapshot = await tx.get(orderRef);
+      if (!snapshot.exists) throw new Error('Order tidak ditemukan.');
+      const order = snapshot.data();
+      if (!ORDER_TRANSITIONS[order.status]?.includes(status)) throw new Error('Perubahan status tidak diizinkan.');
+      let accountRef;
+      if (status === 'completed') {
+        accountRef = fbDb.collection('accounts').doc(order.postId);
+        const account = await tx.get(accountRef);
+        if (!account.exists || account.data().status !== 'READY') {
+          throw new Error('Stok sudah terjual atau tidak ditemukan.');
+        }
+      }
+      const timestamp = firebase.firestore.FieldValue.serverTimestamp();
+      tx.update(orderRef, { status, updatedAt: timestamp });
+      if (status === 'completed') {
+        tx.update(accountRef, { status: 'SOLD' });
+        tx.set(fbDb.collection('public_activity').doc(orderId), {
+          postId: order.postId, postTitle: order.postTitle, game: order.game,
+          kind: 'completed', createdAt: timestamp
+        });
+      }
     });
     showToast('Status order diperbarui.');
   } catch (error) {
     console.error('Order update failed:', error);
-    showToast('Status order gagal diperbarui.');
-    await loadAdminOrders();
+    showToast(error.message || 'Status order gagal diperbarui.');
+    loadAdminOrders();
   }
 }
 
@@ -1928,51 +2012,64 @@ const TICKER_ACTIONS = [
 let tickerCurrentPostId = null;
 let tickerDismissed = false;
 let tickerLoopTimer = null;
+let publicActivity = [];
+let tickerSequence = 0;
 
 function initLivePurchaseTicker() {
-  // Muncul pertama kali 3.5 detik setelah halaman terbuka
-  setTimeout(() => {
+  if (document.documentElement.classList.contains('admin-page')) return;
+  tickerLoopTimer = setTimeout(() => {
     if (!tickerDismissed) triggerNextTicker();
   }, 3500);
 }
 
 function triggerNextTicker() {
-  if (tickerDismissed || !state.posts || state.posts.length === 0) return;
+  if (tickerDismissed) return;
+  if (!state.posts || state.posts.length === 0) {
+    tickerLoopTimer = setTimeout(triggerNextTicker, 5000);
+    return;
+  }
 
   const card = document.getElementById('liveTickerCard');
   if (!card) return;
 
-  // Pilih akun dan aktivitas secara acak
-  const post = state.posts[Math.floor(Math.random() * state.posts.length)];
-  const action = TICKER_ACTIONS[Math.floor(Math.random() * TICKER_ACTIONS.length)];
-  const city = TICKER_CITIES[Math.floor(Math.random() * TICKER_CITIES.length)];
-  const minsAgo = Math.floor(1 + Math.random() * 14);
+  const real = publicActivity.length && tickerSequence % 2 === 0
+    ? publicActivity[Math.floor(tickerSequence / 2) % publicActivity.length] : null;
+  tickerSequence++;
+  const post = real || state.posts[Math.floor(Math.random() * state.posts.length)];
 
-  tickerCurrentPostId = post.id;
+  tickerCurrentPostId = real ? real.postId : post.id;
 
   const thumbEl = document.getElementById('tickerThumbImg');
   const badgeEl = document.getElementById('tickerBadgeText');
   const mainEl = document.getElementById('tickerMainText');
   const subEl = document.getElementById('tickerSubText');
+  const sourceEl = document.getElementById('tickerSourceText');
 
-  if (thumbEl) thumbEl.src = (post.images && post.images[0]) || './assets/logo.jpeg';
-  if (badgeEl) {
-    badgeEl.textContent = action.badge;
-    badgeEl.className = action.color;
+  if (thumbEl) thumbEl.src = real ? gameArtwork(post.game) : postArtwork(post);
+  if (sourceEl) sourceEl.textContent = real ? 'Tercatat' : 'Simulasi';
+  if (real) {
+    if (badgeEl) { badgeEl.textContent = 'TRANSAKSI SELESAI'; badgeEl.className = 'text-emerald-400'; }
+    if (mainEl) mainEl.textContent = `${post.game} · ${post.postTitle}`;
+    if (subEl) subEl.textContent = `Selesai ${formatRelativeDate(post.createdAt)}`;
+  } else {
+    const action = TICKER_ACTIONS[Math.floor(Math.random() * TICKER_ACTIONS.length)];
+    const city = TICKER_CITIES[Math.floor(Math.random() * TICKER_CITIES.length)];
+    const minsAgo = Math.floor(1 + Math.random() * 14);
+    if (badgeEl) { badgeEl.textContent = action.badge; badgeEl.className = action.color; }
+    if (mainEl) mainEl.textContent = `${post.game} · ${post.title}`;
+    if (subEl) subEl.textContent = `${action.verb} ${city} · ${minsAgo} menit lalu`;
   }
-  if (mainEl) mainEl.textContent = `${post.game} • ${post.title}`;
-  if (subEl) subEl.textContent = `${action.verb} ${city} • ${minsAgo} menit lalu`;
 
   // Tampilkan notifikasi
   card.classList.remove('ticker-hidden');
   card.classList.add('ticker-visible');
 
   // Sembunyikan otomatis setelah 5.5 detik, lalu jadwalkan notifikasi berikutnya
-  setTimeout(() => {
+  tickerLoopTimer = setTimeout(() => {
     card.classList.remove('ticker-visible');
     card.classList.add('ticker-hidden');
 
-    tickerLoopTimer = setTimeout(() => {
+    if (!tickerDismissed) tickerLoopTimer = setTimeout(() => {
       triggerNextTicker();
     }, 6500);
   }, 5500);

@@ -1,15 +1,28 @@
-# Pengaturan order dan izin admin
+# Akses admin dan order
 
-Dashboard berada di /admin. Komentar dibaca dari Supabase yang sudah dipakai toko. Pengajuan order disimpan di Firestore setelah pengaturan berikut selesai. Sampai aktif, customer diarahkan ke WhatsApp.
+Panel admin tersedia di `/admin`. Komentar tetap dikelola melalui integrasi Supabase yang sudah ada. Order disimpan di Firestore dan hanya dapat dibaca oleh admin yang terdaftar.
 
-## Siapkan akun admin
+## Deploy keamanan
 
-1. Buka Firebase Console untuk proyek fazz-gaming-store.
-2. Buka Authentication → Users dan salin UID akun admin yang sudah ada. Jika belum ada, buat akun email/password di sana.
-3. Buka Firestore Database → Data. Buat koleksi `admins`, lalu buat dokumen dengan ID persis UID tadi. Tambahkan field string `role` bernilai `admin`. Ulangi untuk admin lain yang dipercaya.
-4. Periksa aturan Firestore yang sudah dipakai proyek. Gabungkan aturan koleksi lain bila ada. Aturan di `firestore.rules` mengizinkan pembacaan katalog publik dan membatasi perubahan katalog, pengaturan, serta akses order ke UID dalam koleksi admins.
-5. Publikasikan aturan tersebut di Firestore Database → Rules, atau gunakan Firebase CLI yang sudah login dan punya izin proyek dengan perintah `firebase deploy --only firestore:rules --project fazz-gaming-store`.
-6. Setelah aturan terpublikasi, buka dokumen `settings/store` di Firestore dan tambahkan field boolean `ordersEnabled` bernilai `true`. Jika dokumen belum ada, buat dokumen itu tanpa menghapus pengaturan toko yang sudah ada.
-7. Masuk ke /admin, periksa tab Order, lalu uji satu pengajuan dari halaman toko. Pastikan akun tanpa dokumen admins tidak dapat membaca order.
+Workflow GitHub Actions pada branch `main` menjalankan tes, menyiapkan admin, menerbitkan aturan Firestore, mengaktifkan order, lalu menerbitkan Hosting. Workflow memakai secret `FIREBASE_SERVICE_ACCOUNT_FAZZ_GAMING_STORE`. Akun layanan perlu izin membaca Firebase Authentication, membaca dan menulis Firestore, serta menerbitkan Firebase Security Rules.
 
-Jangan aktifkan ordersEnabled sebelum aturan aman dipublikasikan. Order memuat nama dan nomor WhatsApp customer. Untuk menonaktifkan pengajuan baru, ubah ordersEnabled menjadi false. Aturan Firestore tidak ikut terpublikasi oleh workflow hosting yang ada.
+Kedua akun admin harus sudah terdaftar dan aktif di Firebase Authentication. Skrip mencocokkan hash email pada `config/admin-email-sha256.json`, lalu membuat dokumen `admins/{uid}` dengan `enabled: true` dan `policyVersion: 2`. Email dan kata sandi tidak disimpan di dokumen admin. Jika ada akun yang belum tersedia atau koleksi Firestore lain yang belum tercakup aturan, workflow berhenti sebelum menerbitkan aturan.
+
+Untuk menjalankan secara manual, siapkan kredensial akun layanan melalui `GOOGLE_APPLICATION_CREDENTIALS`, kemudian jalankan perintah berikut dari direktori proyek.
+
+```sh
+npm install --no-package-lock
+npm test
+npx firebase emulators:exec --only firestore --project demo-fazz-security "npm run test:rules"
+node scripts/bootstrap-security.cjs
+npx firebase deploy --only firestore:rules --project fazz-gaming-store
+node scripts/bootstrap-security.cjs --activate
+```
+
+Jangan mengunggah berkas kredensial ke GitHub. Untuk menonaktifkan order baru, ubah `settings/store.ordersEnabled` menjadi `false` di Firebase Console. Perubahan ini dipertahankan pada deploy berikutnya.
+
+## Alur order
+
+Customer mengirim nama dan WhatsApp untuk akun berstatus READY. Admin membuka tab Order dan mengubah status dari Baru ke Diproses, lalu Selesai atau Dibatalkan. Saat order diselesaikan, stok ditandai SOLD dan aktivitas publik dicatat dalam satu transaksi. Konfirmasi pembayaran tetap dilakukan admin secara manual.
+
+Notifikasi transaksi tercatat tidak memuat nama atau nomor customer. Notifikasi acak tetap tampil dengan label Simulasi. Periksa tab Order dan uji akses dengan akun nonadmin setelah deploy berhasil.

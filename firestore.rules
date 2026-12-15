@@ -3,15 +3,14 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isAdmin() {
       return request.auth != null &&
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.policyVersion == 2;
     }
 
     function ordersEnabled() {
-      return get(/databases/$(database)/documents/settings/store).data.ordersEnabled == true;
-    }
-
-    function validStatus(status) {
-      return status in ['new', 'processing', 'completed', 'cancelled'];
+      return get(/databases/$(database)/documents/settings/store).data.ordersEnabled == true &&
+        get(/databases/$(database)/documents/settings/store).data.securityVersion == 2;
     }
 
     function validOrder() {
@@ -19,12 +18,36 @@ service cloud.firestore {
       let account = get(/databases/$(database)/documents/accounts/$(d.postId)).data;
       return d.keys().hasAll(['postId', 'postTitle', 'game', 'price', 'customerName', 'whatsapp', 'status', 'createdAt']) &&
         d.keys().hasOnly(['postId', 'postTitle', 'game', 'price', 'customerName', 'whatsapp', 'status', 'createdAt']) &&
-        d.postId is string && d.postId.size() > 0 && d.postId.size() <= 100 &&
+        d.postId is string && d.postId.matches('^[A-Za-z0-9_-]{1,100}$') &&
         d.customerName is string && d.customerName.size() > 0 && d.customerName.size() <= 60 &&
         d.whatsapp is string && d.whatsapp.matches('^62[0-9]{8,13}$') &&
         d.status == 'new' && d.createdAt == request.time &&
         account.status == 'READY' && d.postTitle == account.title &&
         d.game == account.game && d.price == account.price;
+    }
+
+    function validOrderUpdate(id) {
+      let before = resource.data;
+      let after = request.resource.data;
+      return after.diff(before).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        after.updatedAt == request.time &&
+        ((before.status == 'new' && after.status in ['processing', 'cancelled']) ||
+         (before.status == 'processing' && after.status == 'cancelled') ||
+         (before.status == 'processing' && after.status == 'completed' &&
+          get(/databases/$(database)/documents/accounts/$(before.postId)).data.status == 'READY' &&
+          getAfter(/databases/$(database)/documents/accounts/$(before.postId)).data.status == 'SOLD' &&
+          getAfter(/databases/$(database)/documents/public_activity/$(id)).data.createdAt == request.time));
+    }
+
+    function validPublicActivity(id) {
+      let d = request.resource.data;
+      let before = get(/databases/$(database)/documents/orders/$(id)).data;
+      let after = getAfter(/databases/$(database)/documents/orders/$(id)).data;
+      return d.keys().hasAll(['postId', 'postTitle', 'game', 'kind', 'createdAt']) &&
+        d.keys().hasOnly(['postId', 'postTitle', 'game', 'kind', 'createdAt']) &&
+        before.status == 'processing' && after.status == 'completed' &&
+        d.postId == after.postId && d.postTitle == after.postTitle && d.game == after.game &&
+        d.kind == 'completed' && d.createdAt == request.time;
     }
 
     match /admins/{uid} {
@@ -45,10 +68,15 @@ service cloud.firestore {
     match /orders/{id} {
       allow create: if ordersEnabled() && validOrder();
       allow read: if isAdmin();
-      allow update: if isAdmin() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
-        validStatus(request.resource.data.status) && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() && validOrderUpdate(id);
       allow delete: if false;
+    }
+
+    match /public_activity/{id} {
+      allow read: if true;
+      allow create: if isAdmin() && validPublicActivity(id);
+      allow update: if false;
+      allow delete: if isAdmin();
     }
   }
 }

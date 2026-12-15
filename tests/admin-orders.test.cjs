@@ -39,7 +39,7 @@ test('orders stay disabled until secure setup is enabled', async () => {
 
 test('submits a ready account order with a server timestamp', async () => {
   const { context, element, writes, run } = setup();
-  run('state.settings.ordersEnabled = true');
+  run('state.settings.ordersEnabled = true; state.settings.securityVersion = 2');
   element('orderName').value = ' Rina ';
   element('orderWhatsapp').value = '6281234567890';
   await context.submitCustomerOrder({ preventDefault() {} });
@@ -52,7 +52,7 @@ test('submits a ready account order with a server timestamp', async () => {
 
 test('rejects sold accounts and invalid contact details', async () => {
   const { context, element, writes, run } = setup();
-  run("state.settings.ordersEnabled = true; state.posts[0].status = 'SOLD'");
+  run("state.settings.ordersEnabled = true; state.settings.securityVersion = 2; state.posts[0].status = 'SOLD'");
   await context.submitCustomerOrder({ preventDefault() {} });
   assert.match(element('orderFeedback').textContent, /tidak tersedia/);
   run("state.posts[0].status = 'READY'");
