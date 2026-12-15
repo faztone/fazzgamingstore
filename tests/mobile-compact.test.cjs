@@ -70,3 +70,13 @@ test('mobile filters expand and summarize applied values', () => {
   assert.equal(badge.hidden, false);
   assert.equal(elements.get('advancedFilters').classList.contains('is-open'), false);
 });
+
+test('payment methods appear after the catalog and order guide on mobile', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const css = fs.readFileSync('css/mobile-compact.css', 'utf8');
+  assert.match(html, /<section id="paymentMethodsSection" aria-label="Metode Pembayaran"/);
+  const mobile = css.slice(css.indexOf('@media (max-width: 767px)'));
+  const order = (id) => Number(mobile.match(new RegExp('#' + id + '\\s*\\{\\s*order:\\s*(\\d+)'))?.[1]);
+  assert.ok(order('paymentMethodsSection') > order('caraOrderSection'));
+  assert.ok(order('paymentMethodsSection') > order('katalogSection'));
+});

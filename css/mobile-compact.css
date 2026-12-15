@@ -46,6 +46,7 @@
   #katalogSection { order: 2; }
   #featuredSection { order: 3; }
   #caraOrderSection { order: 4; }
+  #paymentMethodsSection { order: 5; }
   .store-main .store-section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .section-heading { gap: 3px; }
   .section-heading h2 { font-size: 21px; line-height: 1.2; }
