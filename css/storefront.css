@@ -713,6 +713,12 @@ html.admin-page #adminModal > div > div:nth-child(3) {
 .order-dialog a { display: inline-block; margin-top: 10px; color: #94b9ff; font-size: 13px; text-decoration: underline; }
 .order-dialog a.hidden, .order-dialog form.hidden { display: none; }
 
+.order-dialog { max-height: 90vh; overflow-y: auto; }
+.order-qris { margin: 14px 0; padding: 14px; border: 1px solid #354052; border-radius: 10px; }
+.order-qris.hidden, .qris-preview.hidden { display: none; }
+.order-qris h3 { color: #f4f7ff; font-weight: 800; }
+.order-qris img, .qris-preview { display: block; width: min(100%, 300px); height: auto; margin: 10px auto; background: white; border-radius: 8px; }
+
 #liveTickerCard .ticker-source {
   display: inline-block;
   margin-left: 4px;

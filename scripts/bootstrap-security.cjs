@@ -33,7 +33,7 @@ async function bootstrap() {
   }
   console.log('Checking existing Firestore collections.');
   const collections = await db.listCollections();
-  const known = new Set(['accounts', 'settings', 'admins', 'orders', 'public_activity']);
+  const known = new Set(['accounts', 'settings', 'admins', 'orders', 'public_activity', 'payment_methods']);
   if (collections.some((collection) => !known.has(collection.id))) {
     throw new Error('Other Firestore collections exist. Merge their rules before deploying.');
   }

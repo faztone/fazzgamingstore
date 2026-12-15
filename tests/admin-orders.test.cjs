@@ -62,3 +62,16 @@ test('rejects sold accounts and invalid contact details', async () => {
   assert.equal(writes.length, 0);
   assert.match(element('orderFeedback').textContent, /awalan 62/);
 });
+
+test('records QRIS only when a configured image is enabled', async () => {
+  const { context, element, writes, run } = setup();
+  run(`state.settings.ordersEnabled = true; state.settings.securityVersion = 2;
+    qrisPayment = { enabled: true, merchantName: 'Toko', imageData: 'data:image/png;base64,AAAA' };`);
+  element('orderName').value = 'Rina';
+  element('orderWhatsapp').value = '6281234567890';
+  await context.submitCustomerOrder({ preventDefault() {} });
+  assert.equal(writes[0].data.paymentMethod, 'qris');
+  assert.equal(element('orderQrisImage').src, 'data:image/png;base64,AAAA');
+  assert.match(element('orderQrisAmount').textContent, /100.000/);
+  assert.equal(context.hasActiveQris({ enabled: true, imageData: 'data:image/svg+xml;base64,AAAA' }), false);
+});

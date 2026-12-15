@@ -220,6 +220,93 @@ let state = {
   currentUser: null
 };
 
+let qrisPayment = null;
+
+function hasActiveQris(payment) {
+  return payment?.enabled === true && typeof payment.merchantName === 'string' &&
+    typeof payment.imageData === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(payment.imageData);
+}
+
+function readQrisFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 650 * 1024 || !file.size) {
+      reject(new Error('Pilih gambar PNG, JPEG, atau WebP maksimal 650 KB.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Gambar gagal dibaca.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderQrisSettings() {
+  const merchant = document.getElementById('qrisMerchantInput');
+  const enabled = document.getElementById('qrisEnabledInput');
+  const preview = document.getElementById('qrisPreview');
+  if (!merchant || !enabled || !preview) return;
+  merchant.value = qrisPayment?.merchantName || 'Faza Gaming Store';
+  enabled.checked = qrisPayment?.enabled === true;
+  if (qrisPayment?.imageData) {
+    preview.src = qrisPayment.imageData;
+    preview.classList.remove('hidden');
+  } else {
+    preview.removeAttribute('src');
+    preview.classList.add('hidden');
+  }
+}
+
+async function previewQrisFile() {
+  const file = document.getElementById('qrisFileInput').files[0];
+  const feedback = document.getElementById('qrisSettingsFeedback');
+  if (!file) { renderQrisSettings(); return; }
+  try {
+    const image = await readQrisFile(file);
+    const preview = document.getElementById('qrisPreview');
+    preview.src = image;
+    preview.classList.remove('hidden');
+    feedback.textContent = 'Periksa pratinjau dan pastikan QRIS benar sebelum menyimpan.';
+  } catch (error) {
+    feedback.textContent = error.message;
+    document.getElementById('qrisFileInput').value = '';
+    renderQrisSettings();
+  }
+}
+
+async function saveQrisSettings(event) {
+  event.preventDefault();
+  const feedback = document.getElementById('qrisSettingsFeedback');
+  if (!fbDb || !state.currentUser) { feedback.textContent = 'Login admin diperlukan.'; return; }
+  const merchantName = document.getElementById('qrisMerchantInput').value.trim();
+  const enabled = document.getElementById('qrisEnabledInput').checked;
+  const input = document.getElementById('qrisFileInput');
+  const button = event.submitter;
+  if (!merchantName || merchantName.length > 80) { feedback.textContent = 'Isi nama merchant yang valid.'; return; }
+  if (button) button.disabled = true;
+  try {
+    const imageData = input.files[0] ? await readQrisFile(input.files[0]) : qrisPayment?.imageData;
+    if (!imageData) throw new Error('Unggah gambar QRIS terlebih dahulu.');
+    await fbDb.collection('payment_methods').doc('qris').set({
+      merchantName, imageData, enabled, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    input.value = '';
+    feedback.textContent = 'Pengaturan QRIS berhasil disimpan.';
+  } catch (error) {
+    feedback.textContent = error.message || 'QRIS gagal disimpan.';
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+function showOrderQris(payment, price) {
+  if (!hasActiveQris(payment)) return;
+  document.getElementById('orderQrisImage').src = payment.imageData;
+  document.getElementById('orderQrisDownload').href = payment.imageData;
+  document.getElementById('orderQrisAmount').textContent = `Nominal ${formatRupiah(price)}`;
+  document.getElementById('orderQrisMerchant').textContent = `Merchant: ${payment.merchantName}`;
+  document.getElementById('orderQrisPanel').classList.remove('hidden');
+}
+
 let fbAuth = null;
 let fbDb = null;
 let adminAuthMessage = '';
@@ -463,6 +550,12 @@ function initFirebaseIfConfigured() {
         applyStoreSettingsToUI();
       }
     });
+    fbDb.collection('payment_methods').doc('qris').onSnapshot((doc) => {
+      qrisPayment = doc.exists ? doc.data() : null;
+      const fileInput = document.getElementById('qrisFileInput');
+      const settingsTab = document.getElementById('adminTabSettings');
+      if (fileInput && settingsTab && !settingsTab.classList.contains('hidden') && !fileInput.files.length) renderQrisSettings();
+    }, () => { qrisPayment = null; });
     fbDb.collection('public_activity').orderBy('createdAt', 'desc').limit(12).onSnapshot((snap) => {
       publicActivity = snap.docs.map((doc) => doc.data()).filter((event) =>
         event.kind === 'completed' && postTimestamp(event.createdAt) > 0);
@@ -1103,13 +1196,15 @@ function openDetailModal(postId) {
   if (window.lucide) lucide.createIcons();
 }
 
-function buildOrderWhatsappUrl(post) {
+function buildOrderWhatsappUrl(post, orderId = '', useQris = false) {
   const waMsg = encodeURIComponent(
     `Halo Admin *${state.settings.storeName}*! Saya tertarik order akun berikut:\n\n` +
     `• *Kode Akun:* ${post.id}\n` +
     `• *Game:* ${post.game}\n` +
     `• *Judul:* ${post.title}\n` +
-    `• *Harga:* ${formatRupiah(post.price)}\n\n` +
+    `• *Harga:* ${formatRupiah(post.price)}\n` +
+    (orderId ? `• *Referensi order:* ${orderId}\n` : '') +
+    (useQris ? '• *Metode:* QRIS\n' : '') + '\n' +
     `Apakah stok ini masih tersedia?`
   );
   return `https://wa.me/${state.settings.whatsapp.replace(/[^0-9]/g, '')}?text=${waMsg}`;
@@ -1124,6 +1219,8 @@ function openOrderForm() {
   document.getElementById('customerOrderForm').reset();
   document.getElementById('customerOrderForm').classList.remove('hidden');
   document.getElementById('orderFeedback').textContent = '';
+  document.getElementById('orderQrisPanel').classList.add('hidden');
+  document.getElementById('orderPaymentNotice').classList.toggle('hidden', !hasActiveQris(qrisPayment));
   const link = document.getElementById('orderWhatsappLink');
   link.href = buildOrderWhatsappUrl(post);
   link.classList.remove('hidden');
@@ -1161,14 +1258,19 @@ async function submitCustomerOrder(event) {
   }
   button.disabled = true;
   feedback.textContent = 'Mengirim pengajuan...';
+  const selectedQris = hasActiveQris(qrisPayment) ? qrisPayment : null;
   try {
-    await fbDb.collection('orders').add({
+    const orderRef = await fbDb.collection('orders').add({
       postId: post.id, postTitle: post.title, game: post.game, price: post.price,
       customerName, whatsapp, status: 'new',
+      ...(selectedQris ? { paymentMethod: 'qris' } : {}),
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     document.getElementById('customerOrderForm').classList.add('hidden');
     feedback.textContent = 'Pengajuan berhasil dikirim. Kamu bisa lanjut menghubungi admin lewat WhatsApp.';
+    const whatsappLink = document.getElementById('orderWhatsappLink');
+    whatsappLink.href = buildOrderWhatsappUrl(post, orderRef?.id || '', !!selectedQris);
+    if (selectedQris) showOrderQris(selectedQris, post.price);
   } catch (error) {
     console.error('Order submission failed:', error);
     feedback.textContent = 'Pengajuan belum terkirim. Coba lagi atau hubungi admin lewat WhatsApp.';
@@ -1456,6 +1558,7 @@ function switchAdminTab(tab) {
   if (tab === 'manage') renderAdminPostsList();
   if (tab === 'comments') void loadAdminComments();
   if (tab === 'orders') void loadAdminOrders();
+  if (tab === 'settings') renderQrisSettings();
 }
 
 async function loadAdminComments() {
@@ -1526,6 +1629,7 @@ function loadAdminOrders() {
         <div class="admin-record-meta">${escapeHtml(date)} · ${escapeHtml(order.postId)}</div>
         <strong>${escapeHtml(order.postTitle)}</strong>
         <p>${escapeHtml(order.customerName)} · ${escapeHtml(order.whatsapp)} · ${formatRupiah(order.price)}</p>
+        <p>Metode pembayaran · ${order.paymentMethod === 'qris' ? 'QRIS' : 'Belum ditentukan'}</p>
         ${/^62[0-9]{8,13}$/.test(phone) ? `<a class="admin-secondary" href="https://wa.me/${phone}" target="_blank" rel="noopener noreferrer">Hubungi WhatsApp</a>` : ''}
         <label class="admin-order-status">Status
           <select data-order-id="${escapeHtml(doc.id)}" onchange="updateAdminOrderStatus(this.dataset.orderId, this.value)">

@@ -47,7 +47,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="./css/style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/storefront.css?v=6" />
+  <link rel="stylesheet" href="./css/storefront.css?v=7" />
 </head>
 
 <body class="bg-[#12161E] text-slate-100 antialiased selection:bg-[#1D6CE0] selection:text-white">
@@ -571,10 +571,20 @@
       <form id="customerOrderForm" onsubmit="submitCustomerOrder(event)">
         <label>Nama <input id="orderName" required maxlength="60" autocomplete="name" /></label>
         <label>Nomor WhatsApp <input id="orderWhatsapp" type="tel" required maxlength="16" placeholder="62812..." autocomplete="tel" /></label>
+        <p id="orderPaymentNotice" class="hidden">Metode pembayaran yang tersedia adalah QRIS. Konfirmasi stok ke admin sebelum membayar.</p>
         <p>Nama dan nomor WhatsApp dikirim ke admin untuk memproses pengajuan ini.</p>
         <button type="submit" id="submitOrderBtn">Kirim pengajuan</button>
       </form>
       <p id="orderFeedback" role="status" aria-live="polite"></p>
+      <section id="orderQrisPanel" class="order-qris hidden" aria-label="Pembayaran QRIS">
+        <h3>Bayar dengan QRIS</h3>
+        <p id="orderQrisAmount"></p>
+        <img id="orderQrisImage" alt="Kode QRIS toko" />
+        <p id="orderQrisMerchant"></p>
+        <p>Konfirmasi stok ke admin sebelum membayar. Pindai QRIS atau simpan gambarnya, lalu masukkan nominal sesuai harga. Periksa nama merchant sebelum membayar.</p>
+        <a id="orderQrisDownload" download="QRIS-toko">Simpan gambar QRIS</a>
+        <p>Pembayaran diperiksa manual oleh admin melalui bukti transfer.</p>
+      </section>
       <a id="orderWhatsappLink" class="hidden" target="_blank" rel="noopener noreferrer">Hubungi admin lewat WhatsApp</a>
     </div>
   </div>
@@ -855,6 +865,20 @@
               Simpan Pengaturan Toko
             </button>
           </form>
+          <form id="qrisSettingsForm" class="admin-recovery space-y-3" onsubmit="saveQrisSettings(event)">
+            <h3>Pembayaran QRIS</h3>
+            <p>Unggah gambar QRIS asli. Periksa nama merchant dan kode sebelum mengaktifkan.</p>
+            <label class="block text-xs text-slate-300">Nama merchant
+              <input id="qrisMerchantInput" maxlength="80" required value="Faza Gaming Store" class="w-full bg-[#12161E] text-sm text-white p-2 rounded-lg border border-white/15" />
+            </label>
+            <label class="block text-xs text-slate-300">Gambar QRIS (PNG, JPEG, WebP, maksimal 650 KB)
+              <input id="qrisFileInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="previewQrisFile()" class="block w-full mt-2 text-xs" />
+            </label>
+            <img id="qrisPreview" class="hidden qris-preview" alt="Pratinjau QRIS" />
+            <label class="flex items-center gap-2 text-xs"><input id="qrisEnabledInput" type="checkbox" /> Aktifkan pembayaran QRIS</label>
+            <button type="submit" class="admin-primary">Simpan QRIS</button>
+            <p id="qrisSettingsFeedback" role="status"></p>
+          </form>
         </div>
       </div>
     </div>
@@ -927,7 +951,7 @@
   <script src="./js/firebase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./js/supabase-config.js?v=20261215-2"></script>
-  <script src="./js/app.js?v=20261215-secure-orders"></script>
+  <script src="./js/app.js?v=20261215-qris"></script>
 </body>
 
 </html>

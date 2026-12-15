@@ -48,6 +48,23 @@ test('guest can submit only a valid order and cannot read it', async () => {
   await assertFails(setDoc(doc(guest, 'orders', 'O4'), { ...order(), extra: 'private' }));
 });
 
+test('QRIS configuration is admin-only and orders require an enabled method', async () => {
+  const admin = env.authenticatedContext('admin').firestore();
+  const guest = env.unauthenticatedContext().firestore();
+  const payment = {
+    merchantName: 'Faza Gaming Store', imageData: 'data:image/png;base64,AAAA',
+    enabled: true, updatedAt: serverTimestamp()
+  };
+  await assertFails(setDoc(doc(guest, 'payment_methods', 'qris'), payment));
+  await assertFails(setDoc(doc(admin, 'payment_methods', 'qris'), { ...payment, imageData: 'data:image/svg+xml;base64,AAAA' }));
+  await assertFails(setDoc(doc(guest, 'orders', 'Q1'), { ...order(), paymentMethod: 'qris' }));
+  await assertSucceeds(setDoc(doc(admin, 'payment_methods', 'qris'), payment));
+  await assertSucceeds(getDoc(doc(guest, 'payment_methods', 'qris')));
+  await assertSucceeds(setDoc(doc(guest, 'orders', 'Q2'), { ...order(), paymentMethod: 'qris' }));
+  await assertSucceeds(setDoc(doc(admin, 'payment_methods', 'qris'), { ...payment, enabled: false }));
+  await assertFails(setDoc(doc(guest, 'orders', 'Q3'), { ...order(), paymentMethod: 'qris' }));
+});
+
 test('completion requires atomic stock and public activity updates without customer data', async () => {
   const admin = env.authenticatedContext('admin').firestore();
   const guest = env.unauthenticatedContext().firestore();

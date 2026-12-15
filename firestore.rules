@@ -17,7 +17,9 @@ service cloud.firestore {
       let d = request.resource.data;
       let account = get(/databases/$(database)/documents/accounts/$(d.postId)).data;
       return d.keys().hasAll(['postId', 'postTitle', 'game', 'price', 'customerName', 'whatsapp', 'status', 'createdAt']) &&
-        d.keys().hasOnly(['postId', 'postTitle', 'game', 'price', 'customerName', 'whatsapp', 'status', 'createdAt']) &&
+        d.keys().hasOnly(['postId', 'postTitle', 'game', 'price', 'customerName', 'whatsapp', 'status', 'createdAt', 'paymentMethod']) &&
+        (!('paymentMethod' in d) || (d.paymentMethod == 'qris' &&
+          get(/databases/$(database)/documents/payment_methods/qris).data.enabled == true)) &&
         d.postId is string && d.postId.matches('^[A-Za-z0-9_-]{1,100}$') &&
         d.customerName is string && d.customerName.size() > 0 && d.customerName.size() <= 60 &&
         d.whatsapp is string && d.whatsapp.matches('^62[0-9]{8,13}$') &&
@@ -63,6 +65,19 @@ service cloud.firestore {
     match /settings/{id} {
       allow read: if id == 'store';
       allow write: if isAdmin();
+    }
+
+    match /payment_methods/{id} {
+      allow get: if id == 'qris';
+      allow list, delete: if false;
+      allow create, update: if id == 'qris' && isAdmin() &&
+        request.resource.data.keys().hasAll(['merchantName', 'imageData', 'enabled', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['merchantName', 'imageData', 'enabled', 'updatedAt']) &&
+        request.resource.data.merchantName is string && request.resource.data.merchantName.size() > 0 &&
+        request.resource.data.merchantName.size() <= 80 && request.resource.data.enabled is bool &&
+        request.resource.data.imageData is string && request.resource.data.imageData.size() <= 900000 &&
+        request.resource.data.imageData.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$') &&
+        request.resource.data.updatedAt == request.time;
     }
 
     match /orders/{id} {
