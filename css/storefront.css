@@ -186,13 +186,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   z-index: -1;
   border: 1px solid #343946;
   border-radius: 12px;
-  background: linear-gradient(#0c0e1455, #0c0e14bb), url("../assets/games/clash-of-clans.webp") center / cover;
+  background: url("../assets/logos/clash-of-clans.webp") center / 75% auto no-repeat, #242b35;
   opacity: .55;
 }
 .hero-frame::before { left: 0; }
-.hero-frame::after { right: 0; background-image: linear-gradient(#0c0e1455, #0c0e14bb), url("../assets/games/genshin-impact.webp"); }
+.hero-frame::after { right: 0; background-image: url("../assets/logos/genshin-impact.webp"); }
 .store-hero {
-  --hero-image: url("../assets/games/mobile-legends.webp");
+  --hero-image: url("../assets/logos/mobile-legends.webp");
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -430,3 +430,74 @@ body > nav.fixed { background: #11141bf5 !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Published game logos */
+.store-hero {
+  --hero-image: url("../assets/logos/mobile-legends.webp");
+  background: radial-gradient(ellipse at 82% 48%, #344b64 0%, #1a2934 30%, #14191c 68%);
+}
+.store-hero[data-slide="1"] { background: radial-gradient(ellipse at 82% 48%, #304a61, #192b37 34%, #14191c 70%); }
+.store-hero[data-slide="2"] { background: radial-gradient(ellipse at 82% 48%, #59452c, #302a21 34%, #14191c 70%); }
+.hero-art {
+  left: 58%;
+  right: 7%;
+  top: 19%;
+  bottom: 19%;
+  background: var(--hero-image) center / contain no-repeat;
+}
+.store-hero[data-slide="0"] .hero-art { filter: brightness(0) invert(1); }
+.hero-shade { background: linear-gradient(90deg, #14191c 0%, #14191c 32%, #14191c55 48%, transparent 65%); }
+.game-art {
+  background: radial-gradient(ellipse at 50% 35%, #38516d, #182330 80%);
+  display: grid;
+  place-items: center;
+  padding: 14%;
+}
+.game-poster-card[data-game="clash-of-clans"] .game-art,
+.game-poster-card[data-game="pubg-mobile"] .game-art { background: radial-gradient(ellipse at 50% 35%, #65502b, #292319 80%); }
+.game-poster-card[data-game="free-fire"] .game-art,
+.game-poster-card[data-game="valorant"] .game-art { background: radial-gradient(ellipse at 50% 35%, #60343c, #2b1d27 80%); }
+.game-art img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+img[src*="assets/logos/mobile-legends.webp"], img[src*="assets/logos/valorant.webp"] { filter: brightness(0) invert(1); }
+.featured-lead { background: radial-gradient(ellipse at 72% 25%, #34495d, #18202b 70%); }
+.featured-lead > img { inset: 12% 8% auto 48%; width: 44%; height: 44%; object-fit: contain; }
+.featured-row img { object-fit: contain; background: #29323e; padding: 5px; }
+.logo-thumbnail > img { object-fit: contain !important; padding: 12% 18%; background: radial-gradient(ellipse at center, #35495d, #19212d 80%); }
+
+/* Keep purchase notifications clear of navigation and dialogs. */
+#liveTickerWrapper {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  width: min(330px, calc(100vw - 32px));
+  z-index: 40;
+  pointer-events: none;
+}
+#liveTickerCard.ticker-visible { pointer-events: auto; }
+body:has(.modal-backdrop:not(.hidden)) #liveTickerWrapper,
+body:has(#wishlistDrawer:not(.hidden)) #liveTickerWrapper { display: none; }
+#toastBox { bottom: auto; top: 82px; right: 20px; }
+@media (max-width: 767px) {
+  #liveTickerWrapper { right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); }
+  #toastBox { bottom: auto; top: 110px; right: 16px; }
+  .hero-art { left: 54%; right: 5%; top: 14%; bottom: 49%; }
+  .hero-shade { background: linear-gradient(0deg, #14191c 0%, #14191cbb 42%, transparent 75%); }
+}
+
+/* Dedicated admin entry point */
+#adminPageBackdrop { display: none; }
+html.admin-page body > :not(#adminPageBackdrop):not(#loginModal):not(#adminModal):not(#toastBox):not(script) {
+  display: none !important;
+}
+html.admin-page body { min-height: 100vh; }
+html.admin-page #adminPageBackdrop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px clamp(20px, 5vw, 72px);
+  color: var(--sf-lime);
+  font-weight: 800;
+  font-size: 13px;
+}
+html.admin-page #adminPageBackdrop a { color: var(--sf-muted); text-decoration: underline; }
+html.admin-page .modal-backdrop { background: #0c0e1470; }

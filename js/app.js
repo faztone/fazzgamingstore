@@ -298,6 +298,9 @@ async function loadPostComments(postId) {
 document.addEventListener('DOMContentLoaded', () => {
   loadLocalState();
   initFirebaseIfConfigured();
+  if (document.documentElement.classList.contains('admin-page')) {
+    handleAdminNavClick();
+  }
   renderGamePosters();
   renderAllCatalogViews();
   updateWishlistBadges();
@@ -374,6 +377,15 @@ function initFirebaseIfConfigured() {
     fbAuth.onAuthStateChanged((user) => {
       state.currentUser = user ? { email: user.email, uid: user.uid } : null;
       updateAdminNavUI();
+      if (document.documentElement.classList.contains('admin-page')) {
+        if (user) {
+          closeLoginModal();
+          openAdminModal();
+        } else {
+          closeAdminModal();
+          openLoginModal();
+        }
+      }
     });
 
     // Listen to Firestore posts in real-time
@@ -433,7 +445,7 @@ function goToHeroSlide(index) {
   const banner = document.getElementById('heroBanner');
   if (banner) {
     banner.dataset.slide = String(state.heroSlideIndex);
-    banner.style.setProperty('--hero-image', `url('./assets/games/${slide.art}.webp')`);
+    banner.style.setProperty('--hero-image', `url('./assets/logos/${slide.art}.webp')`);
   }
 
   const dots = document.getElementById('heroDots').children;
@@ -457,7 +469,7 @@ function prevHeroSlide() {
 function gameArtwork(name) {
   const slug = String(name || '').toLowerCase().replace(/\s+/g, '-');
   const known = GAME_CATALOG_META.some((game) => game.name === name);
-  return known ? `./assets/games/${slug}.webp` : './assets/fazz-mark.svg';
+  return known ? `./assets/logos/${slug}.webp` : './assets/fazz-mark.svg';
 }
 
 function postArtwork(post) {
@@ -474,7 +486,7 @@ function renderGamePosters() {
     const active = state.filters.game === game.name;
     const count = state.posts.filter((post) => post.game === game.name && post.status === 'READY').length;
     return `
-      <button onclick="toggleGamePosterFilter('${game.name}')" aria-pressed="${active}"
+      <button onclick="toggleGamePosterFilter('${game.name}')" aria-pressed="${active}" data-game="${game.name.toLowerCase().replace(/\s+/g, '-')}"
         class="game-poster-card ${active ? 'active-poster' : ''}">
         <span class="game-art"><img src="${gameArtwork(game.name)}" alt="" loading="lazy" /></span>
         <span class="game-card-name">${escapeHtml(game.name)}</span>
@@ -726,7 +738,7 @@ function renderGridCards(posts) {
       <article class="account-card rounded-2xl overflow-hidden flex flex-col justify-between group">
         <div>
           <!-- Image Header -->
-          <div onclick="openDetailModal('${post.id}')" class="relative aspect-video bg-[#141821] overflow-hidden cursor-pointer">
+          <div onclick="openDetailModal('${post.id}')" class="relative aspect-video bg-[#141821] overflow-hidden cursor-pointer ${thumb === gameArtwork(post.game) ? 'logo-thumbnail' : ''}">
             <img src="${thumb}" alt="${escapeHtml(post.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${!isReady ? 'opacity-55 grayscale-[40%]' : ''}" />
             <div class="absolute inset-0 bg-gradient-to-t from-[#222731] via-transparent to-black/30"></div>
 
@@ -798,7 +810,7 @@ function renderBloggerPosts(posts) {
 
     return `
       <article class="account-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:gap-5">
-        <div onclick="openDetailModal('${post.id}')" class="sm:w-64 aspect-video sm:aspect-[4/3] rounded-xl overflow-hidden bg-[#141821] relative shrink-0 cursor-pointer">
+        <div onclick="openDetailModal('${post.id}')" class="sm:w-64 aspect-video sm:aspect-[4/3] rounded-xl overflow-hidden bg-[#141821] relative shrink-0 cursor-pointer ${thumb === gameArtwork(post.game) ? 'logo-thumbnail' : ''}">
           <img src="${thumb}" alt="${escapeHtml(post.title)}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
           <div class="absolute top-2.5 left-2.5">
             ${isReady
@@ -1187,7 +1199,12 @@ async function adminLogout() {
   localStorage.removeItem(STORAGE_KEYS.DEMO_USER);
   updateAdminNavUI();
   closeAdminModal();
+  if (document.documentElement.classList.contains('admin-page')) openLoginModal();
   showToast('Berhasil keluar dari akun Admin.');
+}
+
+function exitAdminPage() {
+  window.location.assign('/');
 }
 
 function openAdminModal() {
