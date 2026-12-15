@@ -8,6 +8,8 @@ Workflow GitHub Actions pada branch `main` menjalankan tes, menyiapkan admin, me
 
 Jika muncul `PERMISSION_DENIED`, pemilik proyek dapat memeriksa akun layanan pada Google Cloud Console → IAM. Peran yang diperlukan untuk proses ini meliputi Firebase Authentication Viewer (`roles/firebaseauth.viewer`), Cloud Datastore User (`roles/datastore.user`), dan Firebase Rules Admin (`roles/firebaserules.admin`). Pertahankan izin Hosting yang sudah ada. Setelah perubahan IAM berlaku, jalankan ulang workflow yang gagal.
 
+Nama akun layanan yang dipakai tercantum pada log langkah `Provision admins and deploy Firestore rules` dengan label `Deployment service account`. Jangan bagikan private key atau isi secret GitHub.
+
 Kedua akun admin harus sudah terdaftar dan aktif di Firebase Authentication. Skrip mencocokkan hash email pada `config/admin-email-sha256.json`, lalu membuat dokumen `admins/{uid}` dengan `enabled: true` dan `policyVersion: 2`. Email dan kata sandi tidak disimpan di dokumen admin. Jika ada akun yang belum tersedia atau koleksi Firestore lain yang belum tercakup aturan, workflow berhenti sebelum menerbitkan aturan.
 
 Untuk menjalankan secara manual, siapkan kredensial akun layanan melalui `GOOGLE_APPLICATION_CREDENTIALS`, kemudian jalankan perintah berikut dari direktori proyek.

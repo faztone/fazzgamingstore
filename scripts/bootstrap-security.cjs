@@ -31,6 +31,7 @@ async function bootstrap() {
   if (admins.docs.some((doc) => doc.data().enabled === true && doc.data().policyVersion === 2 && !expected.has(doc.id))) {
     throw new Error('An unexpected policy-version-2 admin exists. Review admin access before deployment.');
   }
+  console.log('Checking existing Firestore collections.');
   const collections = await db.listCollections();
   const known = new Set(['accounts', 'settings', 'admins', 'orders', 'public_activity']);
   if (collections.some((collection) => !known.has(collection.id))) {

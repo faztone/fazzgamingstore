@@ -32,6 +32,7 @@ jobs:
           test -n "$FIREBASE_SERVICE_ACCOUNT"
           umask 077
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          node -e 'const fs = require("node:fs"); const c = JSON.parse(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, "utf8")); console.log("Deployment service account:", c.client_email);'
           node scripts/bootstrap-security.cjs
           npx firebase deploy --only firestore:rules --project fazz-gaming-store --non-interactive
           node scripts/bootstrap-security.cjs --activate
