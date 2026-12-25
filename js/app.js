@@ -2122,81 +2122,61 @@ function showToast(msg) {
 // ==========================================================================
 // LIVE PURCHASE TICKER ENGINE
 // ==========================================================================
-const TICKER_CITIES = [
-  'Jakarta', 'Bandung', 'Surabaya', 'Medan', 'Makassar',
-  'Tangerang', 'Bekasi', 'Semarang', 'Yogyakarta', 'Denpasar'
-];
-
-const TICKER_ACTIONS = [
-  { badge: 'BARU SAJA TERJUAL', verb: 'Dibeli buyer dari', color: 'text-emerald-400' },
-  { badge: 'TRANSAKSI SUKSES', verb: 'Serah terima akun ke', color: 'text-cyan-400' },
-  { badge: 'DIMINATI PEMBELI', verb: 'Disimpan ke wishlist oleh user', color: 'text-amber-400' },
-  { badge: 'SEDANG DICEK', verb: 'Sedang ditanyakan via WA dari', color: 'text-blue-400' }
-];
-
 let tickerCurrentPostId = null;
 let tickerDismissed = false;
 let tickerLoopTimer = null;
-let publicActivity = [];
 let tickerSequence = 0;
+
+// Only use completed orders or live, available catalog entries.
+function selectTickerEntry(activity, posts, sequence, catalogReady) {
+  const completed = activity.filter((item) => item.kind === 'completed' && item.postId);
+  if (completed.length) return { type: 'completed', item: completed[sequence % completed.length] };
+  const available = catalogReady ? posts.filter((post) => post.status === 'READY') : [];
+  if (available.length) return { type: 'stock', item: available[sequence % available.length] };
+  return null;
+}
 
 function initLivePurchaseTicker() {
   if (document.documentElement.classList.contains('admin-page')) return;
-  tickerLoopTimer = setTimeout(() => {
-    if (!tickerDismissed) triggerNextTicker();
-  }, 3500);
+  tickerLoopTimer = setTimeout(triggerNextTicker, 3500);
 }
 
 function triggerNextTicker() {
   if (tickerDismissed) return;
-  if (!state.posts || state.posts.length === 0) {
+  const card = document.getElementById('liveTickerCard');
+  if (!card) return;
+  const entry = selectTickerEntry(publicActivity, state.posts || [], tickerSequence,
+    state.isFirebaseLive && catalogLoadState === 'ready');
+  if (!entry) {
     tickerLoopTimer = setTimeout(triggerNextTicker, 5000);
     return;
   }
-
-  const card = document.getElementById('liveTickerCard');
-  if (!card) return;
-
-  const real = publicActivity.length && tickerSequence % 2 === 0
-    ? publicActivity[Math.floor(tickerSequence / 2) % publicActivity.length] : null;
   tickerSequence++;
-  const post = real || state.posts[Math.floor(Math.random() * state.posts.length)];
-
-  tickerCurrentPostId = real ? real.postId : post.id;
-
+  const { type, item } = entry;
+  tickerCurrentPostId = type === 'completed' ? item.postId : item.id;
   const thumbEl = document.getElementById('tickerThumbImg');
   const badgeEl = document.getElementById('tickerBadgeText');
   const mainEl = document.getElementById('tickerMainText');
   const subEl = document.getElementById('tickerSubText');
   const sourceEl = document.getElementById('tickerSourceText');
-
-  if (thumbEl) thumbEl.src = real ? gameArtwork(post.game) : postArtwork(post);
-  if (sourceEl) sourceEl.textContent = real ? 'Tercatat' : 'Simulasi';
-  if (real) {
+  const post = (state.posts || []).find((p) => p.id === tickerCurrentPostId);
+  if (thumbEl) thumbEl.src = post ? postArtwork(post) : gameArtwork(item.game);
+  if (sourceEl) sourceEl.textContent = type === 'completed' ? 'Tercatat' : 'Active';
+  if (type === 'completed') {
     if (badgeEl) { badgeEl.textContent = 'TRANSAKSI SELESAI'; badgeEl.className = 'text-emerald-400'; }
-    if (mainEl) mainEl.textContent = `${post.game} · ${post.postTitle}`;
-    if (subEl) subEl.textContent = `Selesai ${formatRelativeDate(post.createdAt)}`;
+    if (mainEl) mainEl.textContent = `${item.game} · ${item.postTitle}`;
+    if (subEl) subEl.textContent = `Selesai ${formatRelativeDate(item.createdAt)}`;
   } else {
-    const action = TICKER_ACTIONS[Math.floor(Math.random() * TICKER_ACTIONS.length)];
-    const city = TICKER_CITIES[Math.floor(Math.random() * TICKER_CITIES.length)];
-    const minsAgo = Math.floor(1 + Math.random() * 14);
-    if (badgeEl) { badgeEl.textContent = action.badge; badgeEl.className = action.color; }
-    if (mainEl) mainEl.textContent = `${post.game} · ${post.title}`;
-    if (subEl) subEl.textContent = `${action.verb} ${city} · ${minsAgo} menit lalu`;
+    if (badgeEl) { badgeEl.textContent = 'STOK READY'; badgeEl.className = 'text-emerald-400'; }
+    if (mainEl) mainEl.textContent = `${item.game} · ${item.title}`;
+    if (subEl) subEl.textContent = 'Stok tersedia · Lihat detail akun';
   }
-
-  // Tampilkan notifikasi
   card.classList.remove('ticker-hidden');
   card.classList.add('ticker-visible');
-
-  // Sembunyikan otomatis setelah 5.5 detik, lalu jadwalkan notifikasi berikutnya
   tickerLoopTimer = setTimeout(() => {
     card.classList.remove('ticker-visible');
     card.classList.add('ticker-hidden');
-
-    if (!tickerDismissed) tickerLoopTimer = setTimeout(() => {
-      triggerNextTicker();
-    }, 6500);
+    if (!tickerDismissed) tickerLoopTimer = setTimeout(triggerNextTicker, 6500);
   }, 5500);
 }
 
